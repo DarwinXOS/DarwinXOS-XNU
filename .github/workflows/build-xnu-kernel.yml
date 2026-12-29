@@ -1,0 +1,375 @@
+name: build-xnu-kernel
+on:
+  push:
+    paths: ['.github/workflows/build-xnu-kernel.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  kernel:
+    runs-on: macos-26-intel
+    timeout-minutes: 120
+    env:
+      MACOS_VERSION: '26.5'
+      KERNEL_CONFIG: RELEASE
+      ARCH_CONFIG: X86_64
+      MACHINE_CONFIG: NONE
+    steps:
+      - name: Get build script
+        run: git clone --depth 1 https://github.com/blacktop/darwin-xnu-build.git
+      - name: Tools without slow Homebrew builds
+        run: |
+          # gum only draws a version menu and xcodes only installs Xcode: we need neither
+          for t in gum xcodes; do
+            command -v $t >/dev/null || { printf '#!/bin/sh\nexit 0\n' | sudo tee /usr/local/bin/$t >/dev/null; sudo chmod +x /usr/local/bin/$t; }
+          done
+          if ! command -v ninja >/dev/null; then
+            curl -fsSL -o ninja.zip https://github.com/ninja-build/ninja/releases/download/v1.13.1/ninja-mac.zip
+            sudo unzip -o ninja.zip -d /usr/local/bin
+          fi
+          command -v jq cmake ninja gum xcodes
+          # never build tools from source; stop with a clear message instead
+          sed -i '' 's/brew install jq gum xcodes bash cmake ninja/echo "error: a build tool is missing"; exit 1/' darwin-xnu-build/build.sh
+      - name: Our test-only crypto stand-ins
+        run: |
+          cat > hr_stubs.c <<'C'
+          /* HACKINTOSH REBORN - TEST ONLY. NOT SECURE. Never ship this.
+           * Stand-ins for what corecrypto normally provides. There is no real
+           * encryption or hashing, and the random numbers are predictable. */
+          #include <kern/startup.h>
+          #include <libkern/crypto/register_crypto.h>
+          #include <kern/clock.h>
+
+          static int
+          hr_test_stub(void)
+          {
+          	return 0;
+          }
+
+          /* XNU loops until it gets non-zero random numbers, so give it some (not secure) */
+          static void
+          hr_test_generate(struct cckprng_ctx *ctx __unused, unsigned gen_idx __unused, size_t nbytes, void *out)
+          {
+          	static uint64_t state = 0x9e3779b97f4a7c15ULL;
+          	uint8_t *p = out;
+
+          	state ^= mach_absolute_time();
+          	for (size_t i = 0; i < nbytes; i++) {
+          		state ^= state << 13;
+          		state ^= state >> 7;
+          		state ^= state << 17;
+          		p[i] = (uint8_t)(state >> 32);
+          	}
+          }
+
+          static void *hr_test_crypto[sizeof(struct crypto_functions) / sizeof(void *)];
+
+          /* Some table entries are small data records (sizes), followed by functions */
+          #define HR_WORDS 16
+          static uintptr_t hr_digest[HR_WORDS], hr_block[HR_WORDS], hr_stream[HR_WORDS], hr_gcm[HR_WORDS];
+
+          static void
+          hr_test_record(uintptr_t *r, uintptr_t a, uintptr_t b, uintptr_t c, size_t used)
+          {
+          	uintptr_t head[3] = { a, b, c };
+
+          	for (size_t i = 0; i < HR_WORDS; i++) {
+          		r[i] = i < used ? head[i] : (uintptr_t)hr_test_stub;
+          	}
+          }
+
+          static void
+          hr_test_crypto_init(void)
+          {
+          	void **prng = (void **)(uintptr_t)&prng_funcs;
+          	struct crypto_functions *t = (struct crypto_functions *)(uintptr_t)hr_test_crypto;
+
+          	for (size_t i = 0; i < sizeof(hr_test_crypto) / sizeof(void *); i++) {
+          		hr_test_crypto[i] = (void *)(uintptr_t)hr_test_stub;
+          	}
+
+          	/* digest: output, state, block sizes, then three empty fields */
+          	hr_test_record(hr_digest, 32, 32, 64, 3);
+          	hr_digest[3] = hr_digest[4] = hr_digest[5] = 0;
+          	/* ECB/CBC: context size, block size.  CTR/XTS: one more size.  GCM: size, mode, block size */
+          	hr_test_record(hr_block, 16, 16, 0, 2);
+          	hr_test_record(hr_stream, 16, 16, 16, 3);
+          	hr_test_record(hr_gcm, 16, 0, 16, 3);
+
+          #define HR_SET(field, record) t->field = (const void *)(record)
+          	HR_SET(ccmd5_di, hr_digest);
+          	HR_SET(ccsha1_di, hr_digest);
+          	HR_SET(ccsha256_di, hr_digest);
+          	HR_SET(ccsha384_di, hr_digest);
+          	HR_SET(ccsha512_di, hr_digest);
+          	HR_SET(ccaes_ecb_encrypt, hr_block);
+          	HR_SET(ccaes_ecb_decrypt, hr_block);
+          	HR_SET(ccaes_cbc_encrypt, hr_block);
+          	HR_SET(ccaes_cbc_decrypt, hr_block);
+          	HR_SET(ccaes_ctr_crypt, hr_stream);
+          	HR_SET(ccaes_xts_encrypt, hr_stream);
+          	HR_SET(ccaes_xts_decrypt, hr_stream);
+          	HR_SET(ccaes_gcm_encrypt, hr_gcm);
+          	HR_SET(ccaes_gcm_decrypt, hr_gcm);
+          	HR_SET(ccdes_ecb_encrypt, hr_block);
+          	HR_SET(ccdes_ecb_decrypt, hr_block);
+          	HR_SET(ccdes_cbc_encrypt, hr_block);
+          	HR_SET(ccdes_cbc_decrypt, hr_block);
+          	HR_SET(cctdes_ecb_encrypt, hr_block);
+          	HR_SET(cctdes_ecb_decrypt, hr_block);
+          	HR_SET(cctdes_cbc_encrypt, hr_block);
+          	HR_SET(cctdes_cbc_decrypt, hr_block);
+          	register_crypto_functions((crypto_functions_t)(uintptr_t)hr_test_crypto);
+
+          	for (size_t i = 0; i < sizeof(prng_funcs) / sizeof(void *); i++) {
+          		prng[i] = (void *)(uintptr_t)hr_test_stub;
+          	}
+          	prng_funcs.generate = hr_test_generate;
+          	prng_ready = 1;
+          	printf("HACKINTOSH REBORN: TEST crypto stubs in use (NOT SECURE)\n");
+          }
+          STARTUP(EARLY_BOOT, STARTUP_RANK_FIRST, hr_test_crypto_init);
+          C
+      - name: Our platform driver
+        run: |
+          cat > hr_platform.cpp <<'CPP'
+
+          /* HACKINTOSH REBORN - our first platform driver (version 1).
+           * It only tells XNU "this computer is handled". No PCI, disk or keyboard yet. */
+          class RebornPlatform : public IOPlatformExpert {
+          	OSDeclareDefaultStructors(RebornPlatform);
+
+          public:
+          	bool start(IOService * provider) APPLE_KEXT_OVERRIDE;
+          };
+
+          OSDefineMetaClassAndStructors(RebornPlatform, IOPlatformExpert);
+
+          bool
+          RebornPlatform::start(IOService * provider)
+          {
+          	if (!IOPlatformExpert::start(provider)) {
+          		return false;
+          	}
+          	ml_set_max_cpus(1);     /* one CPU for now; XNU waits until it knows this */
+          	printf("HACKINTOSH REBORN: RebornPlatform started\n");
+          	registerService();
+          	return true;
+          }
+          CPP
+          cat > hr_config.py <<'PYCFG'
+          import sys, re
+          path = sys.argv[1]
+          s = open(path).read()
+          entry = """    "   {"
+              "     'IOClass'         = RebornPlatform;"
+              "     'IOProviderClass' = IOPlatformExpertDevice;"
+              "     'IOProbeScore'    = 1000:32;"
+              "   },"
+          """
+          s, n = re.subn(r'(gIOKernelConfigTables =\s*"\("\n)', lambda m: m.group(1) + entry, s)
+          assert n == 1, "driver table not found"
+          open(path, "w").write(s)
+          PYCFG
+      - name: Our boot fixes
+        run: |
+          cat > hr_fixes.py <<'PYFIX'
+          import sys
+          root = sys.argv[1]
+          def change(path, old, new, times=1):
+              s = open(root + "/" + path).read()
+              assert s.count(old) == times, path + ": source line not found"
+              open(root + "/" + path, "w").write(s.replace(old, new))
+          # 1) Real fix: keep the commpage writable. vm_protect left it read-only until a
+          #    page fault, and the scheduler wrote to it first, where a fault is fatal.
+          change("osfmk/i386/commpage/commpage.c",
+                 "kr = vm_protect(kernel_map, kernel_addr, area_used, FALSE, VM_PROT_READ | VM_PROT_WRITE);",
+                 "/* HACKINTOSH REBORN: vm_protect removed, the wired page is already read/write */")
+          # 2) TEST ONLY: skip the trust cache (code signing list). It needs Apple's image4 kext.
+          change("bsd/kern/kern_trustcache.c",
+                 "\ntrust_cache_runtime_init(void)\n{\n",
+                 "\ntrust_cache_runtime_init(void)\n{\n\tvolatile int hr_test_skip = 1;\n\tif (hr_test_skip) {\n\t\treturn;\n\t}\n", times=3)   # the file has three versions of this function
+          # 3) RAM disk boot: switch on mockfs (the RAM disk itself is the first program)
+          change("config/MASTER.x86_64", "[ devfs fdesc config_dev_kmem", "[ devfs mockfs fdesc config_dev_kmem")
+          # 4) there is no IOMedia disk class yet (it lives in a separate kext): do not use it
+          change("iokit/Kernel/IOService.cpp",
+                 "iomediaClass = OSMetaClass::getMetaClassWithName(gIOMediaKey);\n\tassert(iomediaClass);",
+                 "iomediaClass = OSMetaClass::getMetaClassWithName(gIOMediaKey);\n\tif (!iomediaClass) {\n\t\treturn;\n\t}")
+          # 5) bug in mockfs: mockfs_fsnode_t is a pointer type, so XNU would allocate only 8 bytes
+          for old in ("kalloc_type(mockfs_fsnode_t,", "kfree_type(mockfs_fsnode_t,"):
+              change("bsd/miscfs/mockfs/mockfs_fsnode.c", old, old.replace("mockfs_fsnode_t", "struct mockfs_fsnode"))
+          # 6) mockfs keeps only 32 bits of the RAM disk address: put the upper half back (Intel)
+          change("bsd/miscfs/mockfs/mockfs_fsnode.c", "(mockfs_mnt->mockfs_memdev_base << PAGE_SHIFT)",
+                 "(0xffffff8000000000ULL | (uint32_t)(mockfs_mnt->mockfs_memdev_base << PAGE_SHIFT))")
+          # 7) TEST ONLY: the security kext (AMFI) is missing, so no program has any entitlement
+          change("iokit/bsddev/IOKitBSDInit.cpp", "if (proc == NULL) {", "if (proc == NULL || amfi == NULL) {", times=5)
+          PYFIX
+      - name: Our pthread (Apple's published source)
+        run: |
+          git clone --depth 1 --branch libpthread-539.100.4 https://github.com/apple-oss-distributions/libpthread.git
+          cat > hr_pthread.py <<'PYPT'
+          import sys, os, re
+          pt, xnu = sys.argv[1], sys.argv[2]
+          out = xnu + "/bsd/pthread/"
+          # new file names are needed: XNU already has a kern_synch.c, and object names must not clash
+          headers = {
+              "kern/kern_internal.h": "hr_pt_internal.h",
+              "kern/synch_internal.h": "hr_pt_synch_internal.h",
+              "kern/kern_trace.h": "hr_pt_trace.h",
+              "include/pthread/qos.h": "hr_pt_qos.h",
+              "private/pthread/qos_private.h": "hr_pt_qos_private.h",
+              "include/sys/qos.h": "hr_pt_sys_qos.h",
+              "private/sys/qos_private.h": "hr_pt_sys_qos_private.h",
+          }
+          sources = {
+              "kern/kern_init.c": "hr_pt_init.c",
+              "kern/kern_support.c": "hr_pt_support.c",
+              "kern/kern_synch.c": "hr_pt_synch.c",
+          }
+          def fix(text):
+              for old, new in headers.items():
+                  name = old.split("include/")[-1].split("private/")[-1]
+                  for form in ('"%s"' % name, "<%s>" % name):
+                      text = text.replace("#include " + form, '#include "%s"' % new)
+              text = text.replace("#include <TargetConditionals.h>", '#include "hr_pt_target.h"')
+              # XNU already has a function called current_uthread
+              text = text.replace("current_uthread", "hr_pt_current_uthread")
+              # XNU also has a variable called pthread_kern
+              return re.sub(r"\bpthread_kern\b", "hr_pt_kern", text)
+          top = """/* HACKINTOSH REBORN: Apple's libpthread kernel code, built into XNU */
+          #pragma clang diagnostic ignored "-Weverything"
+          #define ABSOLUTETIME_SCALAR_TYPE 1
+          #define NEEDS_SCHED_CALL_T 1
+          #define __PTHREAD_EXPOSE_INTERNALS__ 1
+          """
+          boot = """
+          #include <kern/startup.h>
+          static void
+          hr_pt_boot(void)
+          {
+          	pthread_start(NULL, NULL);
+          	printf("HACKINTOSH REBORN: pthread loaded\\n");
+          }
+          STARTUP(EARLY_BOOT, STARTUP_RANK_MIDDLE, hr_pt_boot);
+          """
+          for old, new in headers.items():
+              open(out + new, "w").write(fix(open(os.path.join(pt, old)).read()))
+          open(out + "hr_pt_target.h", "w").write("#pragma once\n#define TARGET_OS_OSX 1\n#define TARGET_OS_IOS 0\n#define TARGET_OS_VISION 0\n#define TARGET_CPU_ARM 0\n")
+          for old, new in sources.items():
+              text = top + fix(open(os.path.join(pt, old)).read())
+              if new == "hr_pt_init.c":
+                  text += boot
+              open(out + new, "w").write(text)
+          files = xnu + "/bsd/conf/files"
+          lines = open(files).read().split("\n")
+          i = next(n for n, l in enumerate(lines) if l.startswith("bsd/pthread/pthread_shims.c"))
+          lines[i + 1:i + 1] = ["bsd/pthread/%s\t\tstandard" % n for n in sources.values()]
+          open(files, "w").write("\n".join(lines))
+          PYPT
+      - name: Fix pthread for this XNU version
+        run: |
+          cat > hr_pt_fix.py <<'PYFIX2'
+          import sys,re
+          d=sys.argv[1]+'/'
+          def sub(f,a,b,must=True):
+              s=open(d+f).read()
+              assert a in s or not must, f+': not found: '+a
+              open(d+f,'w').write(s.replace(a,b))
+          # 1. XNU uses the same header guard name, so this whole header was skipped
+          sub('hr_pt_internal.h','_SYS_PTHREAD_INTERNAL_H_','_HR_PT_INTERNAL_H_')
+          sub('hr_pt_internal.h','extern thread_t port_name_to_thread(mach_port_name_t port_name);','')
+          # 2. userspace headers that do not exist inside the kernel
+          sub('hr_pt_qos.h','#include <sys/_pthread/_pthread_attr_t.h>','/* no userspace pthread types in the kernel */')
+          sub('hr_pt_qos.h','#include <sys/_pthread/_pthread_t.h>','')
+          # 3. include order; and XNU has its own opaque struct with this name (both 48 bytes), so rename ours
+          early = """#include <sys/types.h>
+          #include <sys/kernel_types.h>
+          #include <kern/kern_types.h>
+          """
+          for f in ['hr_pt_init.c','hr_pt_support.c','hr_pt_synch.c']:
+              sub(f,'#define __PTHREAD_EXPOSE_INTERNALS__ 1\n','#define __PTHREAD_EXPOSE_INTERNALS__ 1\n'+early)
+          for f in ['hr_pt_init.c','hr_pt_support.c','hr_pt_synch.c','hr_pt_internal.h','hr_pt_synch_internal.h']:
+              s = open(d+f).read()
+              open(d+f,'w').write(re.sub(r'\bksyn_waitq_element\b', 'hr_ksyn_kwe', s))
+          # 4. XNU changed since this kext code was written
+          sub('hr_pt_support.c','panic(__func__ ": ','panic("pthread: ')
+          sub('hr_pt_support.c','VM_PROT_READ | VM_PROT_WRITE, FALSE, THREAD_UNINT','VM_PROT_READ | VM_PROT_WRITE, FALSE, VM_KERN_MEMORY_NONE, THREAD_UNINT')
+          sub('hr_pt_synch.c','port_name_to_thread((mach_port_name_t)threadport)','port_name_to_thread((mach_port_name_t)threadport, PORT_INTRANS_THREAD_IN_CURRENT_TASK)')
+          sub('hr_pt_support.c','extern void panic(const char *string, ...) __printflike(1,2) __dead2;','',False)
+          sub('hr_pt_synch.c','#define __PTHREAD_EXPOSE_INTERNALS__ 1\n','#define __PTHREAD_EXPOSE_INTERNALS__ 1\n#include <kern/kalloc.h>\n')
+          # 5. inside XNU, SYSCTL_INT registers itself; registering it again would panic at boot
+          sub('hr_pt_support.c','sysctl_register_oid(&sysctl__kern_pthread_mutex_default_policy);','/* registered automatically inside XNU */')
+          sub('hr_pt_support.c','#define __PTHREAD_EXPOSE_INTERNALS__ 1\n','#define __PTHREAD_EXPOSE_INTERNALS__ 1\n#include <mach/vm_statistics.h>\n')
+          # 6. VM_MAKE_TAG is not visible to this file inside XNU: write its value (tag << 24) directly
+          sub('hr_pt_support.c','VM_MAKE_TAG(VM_MEMORY_STACK)','((VM_MEMORY_STACK) << 24)')
+          PYFIX2
+      - name: Our change - treat a plain Intel kernel as "static"
+        run: |
+          python3 - <<'PY'
+          p = 'darwin-xnu-build/build.sh'
+          s = open(p).read()
+          assert 'patches() {\n' in s, 'build script changed'
+          add = """    f="${WORK_DIR}/xnu/pexpert/gen/kcformat.c"
+              grep -q 'KCFormatDynamic;' "$f" || { echo "source line not found"; exit 1; }
+              sed -i '' 's/KCFormatDynamic;/KCFormatStatic;/' "$f"
+              echo "HACKINTOSH REBORN patch applied"
+              cat "$GITHUB_WORKSPACE/hr_stubs.c" >> "${WORK_DIR}/xnu/osfmk/prng/prng_random.c"
+              echo "HACKINTOSH REBORN test stubs added"
+              cat "$GITHUB_WORKSPACE/hr_platform.cpp" >> "${WORK_DIR}/xnu/iokit/Kernel/IOPlatformExpert.cpp"
+              python3 "$GITHUB_WORKSPACE/hr_config.py" "${WORK_DIR}/xnu/iokit/KernelConfigTables.cpp"
+              echo "HACKINTOSH REBORN platform driver added"
+              python3 "$GITHUB_WORKSPACE/hr_fixes.py" "${WORK_DIR}/xnu"
+              echo "HACKINTOSH REBORN boot fixes applied"
+              python3 "$GITHUB_WORKSPACE/hr_pthread.py" "$GITHUB_WORKSPACE/libpthread" "${WORK_DIR}/xnu"
+              python3 "$GITHUB_WORKSPACE/hr_pt_fix.py" "${WORK_DIR}/xnu/bsd/pthread"
+              echo "HACKINTOSH REBORN pthread added"
+          """
+          open(p, 'w').write(s.replace('patches() {\n', 'patches() {\n' + add, 1))
+          PY
+      - name: Build XNU
+        working-directory: darwin-xnu-build
+        run: |
+          set -o pipefail
+          ./build.sh 2>&1 | tee ../build.log
+      - name: Pack kernel
+        run: |
+          cd darwin-xnu-build/build/xnu.obj
+          find . -type f \( -name kernel -o -name 'kernel.*' \) > ../../../files.txt
+          cat ../../../files.txt
+          test -s ../../../files.txt
+          tar -czf ../../../xnu-kernel.tar.gz -T ../../../files.txt
+      - name: Show only the errors
+        if: failure()
+        run: |
+          grep -n -E -A3 '(error:|[Ee]rror [0-9]+$|Undefined symbols|duplicate symbol|ld: |Traceback|AssertionError)' build.log \
+            | grep -v 'patch does not apply' | cut -c1-300 > all-errors.txt || true
+          head -n 150 all-errors.txt > errors.txt
+          echo '----- last lines of the log -----' >> errors.txt
+          tail -n 40 build.log | cut -c1-300 >> errors.txt
+          cat errors.txt
+      - name: Save the errors in the repo (branch build-errors)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir out && cp errors.txt out/ && cd out
+          git init -q -b build-errors
+          git add errors.txt
+          git -c user.name=build -c user.email=build@users.noreply.github.com commit -qm "Build errors from run $GITHUB_RUN_NUMBER"
+          git push -qf "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" build-errors
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: errors
+          path: errors.txt
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: xnu-X86_64
+          path: |
+            xnu-kernel.tar.gz
+            build.log
+          if-no-files-found: warn
+          retention-days: 3
