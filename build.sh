@@ -41,6 +41,9 @@ for p in xnu bootstrap_cmds dtrace AvailabilityVersions libplatform libdispatch;
 seed hfs "$W/hfs"
 git clone -q --depth 1 --branch libpthread-539.100.4 https://github.com/apple-oss-distributions/libpthread.git "$W/libpthread"
 
+# drivers compiled into the kernel
+cp -R "$ROOT/drivers" "$W/drivers"
+
 # hook the DarwinX patches into the build script
 ( cd "$W" && python3 inject.py )
 

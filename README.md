@@ -13,6 +13,7 @@ It downloads and installs Apple's Kernel Debug Kit (asks for sudo).
 ## Layout
 - `sources/`  Apple source zips used for the build
 - `darwinx/`  DarwinX patches: test crypto stubs, platform driver, boot fixes, HFS+, pthread
+- `drivers/`  drivers compiled into the kernel (IOStorageFamily)
 - `boot/`     UEFI loader and QEMU test
 - `build.sh`  the build
 
