@@ -17,6 +17,8 @@ add = """    f="${WORK_DIR}/xnu/pexpert/gen/kcformat.c"
     python3 "$GITHUB_WORKSPACE/hr_pthread.py" "$GITHUB_WORKSPACE/libpthread" "${WORK_DIR}/xnu"
     python3 "$GITHUB_WORKSPACE/hr_pt_fix.py" "${WORK_DIR}/xnu/bsd/pthread"
     echo "DARWINX pthread added"
-    python3 "$GITHUB_WORKSPACE/drivers/add_to_xnu.py" "${WORK_DIR}/xnu"
+    drv=$(find "$GITHUB_WORKSPACE/.." -path '*/work' -prune -o -name add_to_xnu.py -print | head -n 1)
+    [ -n "$drv" ] || { echo "DARWINX error: add_to_xnu.py is not in the repository"; exit 1; }
+    python3 "$drv" "${WORK_DIR}/xnu"
 """
 open(p, 'w').write(s.replace('patches() {\n', 'patches() {\n' + add, 1))
