@@ -14,7 +14,7 @@ mcopy -i out/disk.img "$1" ::/kernel
 
 # our first program: a tiny shell. XNU runs the RAM disk itself as /sbin/launchd (mockfs)
 cat > out/shell.c <<'C'
-/* Hackintosh Reborn shell: one static program, no libSystem, no dyld */
+/* DarwinX OS shell: one static program, no libSystem, no dyld */
 typedef unsigned long size_t;
 static long sys(long n, long a, long b, long c) {
     long r; unsigned char failed;
@@ -51,9 +51,9 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
     char line[128];
 #define say(s) say_to(con, s)
     long con = sys(5, (long)"/dev/console", 2, 0);              /* open, read+write */
-    say("\n*** Hello from Hackintosh Reborn userland! ***\nType 'help' for commands.\n\n");
+    say("\n*** Hello from DarwinX OS userland! ***\nType 'help' for commands.\n\n");
     for (;;) {
-        say("reborn> ");
+        say("darwinx> ");
         long n = sys(3, con, (long)line, sizeof line - 1);  /* read one line */
         if (n <= 0) continue;
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
@@ -68,7 +68,7 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
             if (fd < 0) say("no such file\n");
             else { while ((got = sys(3, fd, (long)buf, sizeof buf)) > 0) sys(4, con, (long)buf, got); sys(6, fd, 0, 0); }
         }
-        else if (is(line, "about"))  say("Hackintosh Reborn: our own boot loader, XNU kernel and shell\n");
+        else if (is(line, "about"))  say("DarwinX OS: our own boot loader, XNU kernel and shell\n");
         else if (line[0] == 'e' && line[1] == 'c' && line[2] == 'h' && line[3] == 'o' && line[4] == ' ') {
             say(line + 5); say("\n");
         } else if (is(line, "reboot")) { say("rebooting...\n"); sys(55, 0, 0, 0); say("reboot failed\n"); }
@@ -101,11 +101,11 @@ PY
 # make the root disk: a small HFS+ volume laid out like macOS
 sudo modprobe hfsplus 2>/dev/null || { sudo apt-get install -y "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe hfsplus; }
 rm -f out/ramdisk; truncate -s 8M out/ramdisk
-mkfs.hfsplus -v Reborn out/ramdisk >/dev/null
+mkfs.hfsplus -v DarwinX out/ramdisk >/dev/null
 mkdir -p out/root && sudo mount -t hfsplus -o loop out/ramdisk out/root
 sudo mkdir -p out/root/{sbin,bin,dev,etc,tmp,usr/lib}
 sudo cp out/launchd out/root/sbin/launchd && sudo chmod 755 out/root/sbin/launchd
-echo "Welcome to Hackintosh Reborn. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
+echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
 sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
 cp /usr/share/OVMF/OVMF_VARS_4M.fd out/vars.fd
@@ -127,7 +127,7 @@ with open("out/serial.log", "wb") as log:
         except socket.timeout: continue
         if not chunk: break
         log.write(chunk); log.flush(); seen += chunk
-        if seen.count(b"reborn> ") > asked and commands:
+        if seen.count(b"darwinx> ") > asked and commands:
             asked += 1; time.sleep(1)
             for ch in commands.pop(0) + "\n":
                 ser.sendall(ch.encode()); time.sleep(0.05)
@@ -211,4 +211,4 @@ python3 out/where.py "$1" > out/where.log 2>&1 || true
 kill $qpid 2>/dev/null || true
 cat out/where.log >> out/serial.log
 cat out/serial.log
-grep -aq "reborn> " out/serial.log
+grep -aq "darwinx> " out/serial.log
