@@ -45,13 +45,13 @@ jobs:
           cd /d "%~dp0"
           set "Q=C:\Program Files\qemu"
           if not exist "%Q%\qemu-system-x86_64.exe" echo QEMU not found in %Q% & pause & exit /b 1
-          echo Starting Hackintosh Reborn. Wait 1-2 minutes for the reborn prompt.
+          echo Starting DarwinX OS. Wait 1-2 minutes for the darwinx prompt.
           "%Q%\qemu-system-x86_64.exe" -machine q35 -m 2G -cpu Penryn,vendor=GenuineIntel -drive if=pflash,format=raw,readonly=on,file="%Q%\share\edk2-x86_64-code.fd" -drive format=raw,file=disk.img -display none -serial stdio -monitor none -net none -no-reboot
           pause
           BAT
           sed -i 's/$/\r/' os/run-os.bat
       - uses: actions/upload-artifact@v4
         with:
-          name: my-os
+          name: DarwinX-OS
           path: os
           compression-level: 9
