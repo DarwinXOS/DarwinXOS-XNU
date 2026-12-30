@@ -41,8 +41,10 @@ for p in xnu bootstrap_cmds dtrace AvailabilityVersions libplatform libdispatch;
 seed hfs "$W/hfs"
 git clone -q --depth 1 --branch libpthread-539.100.4 https://github.com/apple-oss-distributions/libpthread.git "$W/libpthread"
 
-# drivers compiled into the kernel
-cp -R "$ROOT/drivers" "$W/drivers"
+# drivers live in their own (public) repo
+DRIVERS_REPO=${DRIVERS_REPO:-${GITHUB_REPOSITORY_OWNER:?set DRIVERS_REPO=owner/darwinxos-drivers}/darwinxos-drivers}
+git clone -q --depth 1 "https://github.com/$DRIVERS_REPO.git" "$W/drivers"
+echo "drivers commit: $(git -C "$W/drivers" rev-parse HEAD)"
 
 # hook the DarwinX patches into the build script
 ( cd "$W" && python3 inject.py )
