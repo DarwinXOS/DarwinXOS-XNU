@@ -31,7 +31,7 @@ static void *hr_test_crypto[sizeof(struct crypto_functions) / sizeof(void *)];
 
 /* Some table entries are small data records (sizes), followed by functions */
 #define HR_WORDS 16
-static uintptr_t hr_digest[HR_WORDS], hr_block[HR_WORDS], hr_stream[HR_WORDS], hr_gcm[HR_WORDS];
+static uintptr_t hr_md5[HR_WORDS], hr_sha1[HR_WORDS], hr_sha256[HR_WORDS], hr_sha384[HR_WORDS], hr_sha512[HR_WORDS], hr_block[HR_WORDS], hr_stream[HR_WORDS], hr_gcm[HR_WORDS];
 
 static void
 hr_test_record(uintptr_t *r, uintptr_t a, uintptr_t b, uintptr_t c, size_t used)
@@ -53,20 +53,28 @@ hr_test_crypto_init(void)
 		hr_test_crypto[i] = (void *)(uintptr_t)hr_test_stub;
 	}
 
-	/* digest: output, state, block sizes, then three empty fields */
-	hr_test_record(hr_digest, 32, 32, 64, 3);
-	hr_digest[3] = hr_digest[4] = hr_digest[5] = 0;
+	/* digests: output, state, block sizes (must be the real ones, XNU copies that many bytes), then three empty fields */
+	hr_test_record(hr_md5, 16, 16, 64, 3);
+	hr_md5[3] = hr_md5[4] = hr_md5[5] = 0;
+	hr_test_record(hr_sha1, 20, 20, 64, 3);
+	hr_sha1[3] = hr_sha1[4] = hr_sha1[5] = 0;
+	hr_test_record(hr_sha256, 32, 32, 64, 3);
+	hr_sha256[3] = hr_sha256[4] = hr_sha256[5] = 0;
+	hr_test_record(hr_sha384, 48, 64, 128, 3);
+	hr_sha384[3] = hr_sha384[4] = hr_sha384[5] = 0;
+	hr_test_record(hr_sha512, 64, 64, 128, 3);
+	hr_sha512[3] = hr_sha512[4] = hr_sha512[5] = 0;
 	/* ECB/CBC: context size, block size.  CTR/XTS: one more size.  GCM: size, mode, block size */
 	hr_test_record(hr_block, 16, 16, 0, 2);
 	hr_test_record(hr_stream, 16, 16, 16, 3);
 	hr_test_record(hr_gcm, 16, 0, 16, 3);
 
 #define HR_SET(field, record) t->field = (const void *)(record)
-	HR_SET(ccmd5_di, hr_digest);
-	HR_SET(ccsha1_di, hr_digest);
-	HR_SET(ccsha256_di, hr_digest);
-	HR_SET(ccsha384_di, hr_digest);
-	HR_SET(ccsha512_di, hr_digest);
+	HR_SET(ccmd5_di, hr_md5);
+	HR_SET(ccsha1_di, hr_sha1);
+	HR_SET(ccsha256_di, hr_sha256);
+	HR_SET(ccsha384_di, hr_sha384);
+	HR_SET(ccsha512_di, hr_sha512);
 	HR_SET(ccaes_ecb_encrypt, hr_block);
 	HR_SET(ccaes_ecb_decrypt, hr_block);
 	HR_SET(ccaes_cbc_encrypt, hr_block);
