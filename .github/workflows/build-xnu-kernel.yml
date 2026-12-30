@@ -33,7 +33,7 @@ jobs:
       - name: Our test-only crypto stand-ins
         run: |
           cat > hr_stubs.c <<'C'
-          /* HACKINTOSH REBORN - TEST ONLY. NOT SECURE. Never ship this.
+          /* DARWINX - TEST ONLY. NOT SECURE. Never ship this.
            * Stand-ins for what corecrypto normally provides. There is no real
            * encryption or hashing, and the random numbers are predictable. */
           #include <kern/startup.h>
@@ -126,7 +126,7 @@ jobs:
           	}
           	prng_funcs.generate = hr_test_generate;
           	prng_ready = 1;
-          	printf("HACKINTOSH REBORN: TEST crypto stubs in use (NOT SECURE)\n");
+          	printf("DARWINX: TEST crypto stubs in use (NOT SECURE)\n");
           }
           STARTUP(EARLY_BOOT, STARTUP_RANK_FIRST, hr_test_crypto_init);
           C
@@ -134,25 +134,25 @@ jobs:
         run: |
           cat > hr_platform.cpp <<'CPP'
 
-          /* HACKINTOSH REBORN - our first platform driver (version 1).
+          /* DARWINX - our first platform driver (version 1).
            * It only tells XNU "this computer is handled". No PCI, disk or keyboard yet. */
-          class RebornPlatform : public IOPlatformExpert {
-          	OSDeclareDefaultStructors(RebornPlatform);
+          class DarwinXPlatform : public IOPlatformExpert {
+          	OSDeclareDefaultStructors(DarwinXPlatform);
 
           public:
           	bool start(IOService * provider) APPLE_KEXT_OVERRIDE;
           };
 
-          OSDefineMetaClassAndStructors(RebornPlatform, IOPlatformExpert);
+          OSDefineMetaClassAndStructors(DarwinXPlatform, IOPlatformExpert);
 
           bool
-          RebornPlatform::start(IOService * provider)
+          DarwinXPlatform::start(IOService * provider)
           {
           	if (!IOPlatformExpert::start(provider)) {
           		return false;
           	}
           	ml_set_max_cpus(1);     /* one CPU for now; XNU waits until it knows this */
-          	printf("HACKINTOSH REBORN: RebornPlatform started\n");
+          	printf("DARWINX: DarwinXPlatform started\n");
           	registerService();
           	return true;
           }
@@ -162,7 +162,7 @@ jobs:
           path = sys.argv[1]
           s = open(path).read()
           entry = """    "   {"
-              "     'IOClass'         = RebornPlatform;"
+              "     'IOClass'         = DarwinXPlatform;"
               "     'IOProviderClass' = IOPlatformExpertDevice;"
               "     'IOProbeScore'    = 1000:32;"
               "   },"
@@ -184,7 +184,7 @@ jobs:
           #    page fault, and the scheduler wrote to it first, where a fault is fatal.
           change("osfmk/i386/commpage/commpage.c",
                  "kr = vm_protect(kernel_map, kernel_addr, area_used, FALSE, VM_PROT_READ | VM_PROT_WRITE);",
-                 "/* HACKINTOSH REBORN: vm_protect removed, the wired page is already read/write */")
+                 "/* DARWINX: vm_protect removed, the wired page is already read/write */")
           # 2) TEST ONLY: skip the trust cache (code signing list). It needs Apple's image4 kext.
           change("bsd/kern/kern_trustcache.c",
                  "\ntrust_cache_runtime_init(void)\n{\n",
@@ -234,7 +234,7 @@ jobs:
               text = text.replace("current_uthread", "hr_pt_current_uthread")
               # XNU also has a variable called pthread_kern
               return re.sub(r"\bpthread_kern\b", "hr_pt_kern", text)
-          top = """/* HACKINTOSH REBORN: Apple's libpthread kernel code, built into XNU */
+          top = """/* DARWINX: Apple's libpthread kernel code, built into XNU */
           #pragma clang diagnostic ignored "-Weverything"
           #define ABSOLUTETIME_SCALAR_TYPE 1
           #define NEEDS_SCHED_CALL_T 1
@@ -246,7 +246,7 @@ jobs:
           hr_pt_boot(void)
           {
           	pthread_start(NULL, NULL);
-          	printf("HACKINTOSH REBORN: pthread loaded\\n");
+          	printf("DARWINX: pthread loaded\\n");
           }
           STARTUP(EARLY_BOOT, STARTUP_RANK_MIDDLE, hr_pt_boot);
           """
@@ -305,7 +305,7 @@ jobs:
         run: |
           git clone -q --depth 1 --branch hfs-715.120.4 https://github.com/apple-oss-distributions/hfs.git
           cat > hr_hfs_start.c <<'ENDSTART'
-          /* HACKINTOSH REBORN: registers Apple's HFS+ code with XNU.
+          /* DARWINX: registers Apple's HFS+ code with XNU.
            * Replaces hfs_iokit.cpp, which is about disk hardware and key stores we do not have. */
           #include <sys/param.h>
           #include <sys/mount.h>
@@ -337,7 +337,7 @@ jobs:
 
           	hfs_init_zones();
           	int ret = vfs_fsadd(&vfe, &handle);
-          	printf("HACKINTOSH REBORN: HFS+ %s (%d)\n", ret ? "failed" : "registered", ret);
+          	printf("DARWINX: HFS+ %s (%d)\n", ret ? "failed" : "registered", ret);
           }
 
           /* no removable disks, no serial number, no disk encryption */
@@ -380,6 +380,13 @@ jobs:
           assert "OSKextGetCurrentLoadTag()" in s
           open(d + "hfs_vfsops.c", "w", encoding='latin-1').write(s.replace("OSKextGetCurrentLoadTag()", "0 /* built into the kernel */"))
           sub('hfs_encodings.c','uint64_t hfs_allocated __attribute__((aligned(8)));','')
+          # the real kernel build turns on disk encryption: keep it off inside HFS+ only (no key store exists)
+          for f in glob.glob(d + "*.[ch]"):
+              s = open(f, encoding='latin-1').read()
+              n = re.sub(r'\bCONFIG_PROTECT\b', 'HR_HFS_PROTECT', s)
+              if n != s: open(f, "w", encoding='latin-1').write(n)
+          # struct vnode is private to XNU: ask with the public function
+          sub('hfs_search.c', 'if (vp->v_type == VDIR) {', 'if (vnode_isdir(vp)) {')
           ENDFIX
           cat > hr_hfs.py <<'ENDHFS'
           import sys, os, glob, shutil
@@ -418,19 +425,19 @@ jobs:
           add = """    f="${WORK_DIR}/xnu/pexpert/gen/kcformat.c"
               grep -q 'KCFormatDynamic;' "$f" || { echo "source line not found"; exit 1; }
               sed -i '' 's/KCFormatDynamic;/KCFormatStatic;/' "$f"
-              echo "HACKINTOSH REBORN patch applied"
+              echo "DARWINX patch applied"
               cat "$GITHUB_WORKSPACE/hr_stubs.c" >> "${WORK_DIR}/xnu/osfmk/prng/prng_random.c"
-              echo "HACKINTOSH REBORN test stubs added"
+              echo "DARWINX test stubs added"
               cat "$GITHUB_WORKSPACE/hr_platform.cpp" >> "${WORK_DIR}/xnu/iokit/Kernel/IOPlatformExpert.cpp"
               python3 "$GITHUB_WORKSPACE/hr_config.py" "${WORK_DIR}/xnu/iokit/KernelConfigTables.cpp"
-              echo "HACKINTOSH REBORN platform driver added"
+              echo "DARWINX platform driver added"
               python3 "$GITHUB_WORKSPACE/hr_fixes.py" "${WORK_DIR}/xnu"
-              echo "HACKINTOSH REBORN boot fixes applied"
+              echo "DARWINX boot fixes applied"
               ( cd "$GITHUB_WORKSPACE" && python3 hr_hfs.py hfs "${WORK_DIR}/xnu" )
-              echo "HACKINTOSH REBORN HFS+ added"
+              echo "DARWINX HFS+ added"
               python3 "$GITHUB_WORKSPACE/hr_pthread.py" "$GITHUB_WORKSPACE/libpthread" "${WORK_DIR}/xnu"
               python3 "$GITHUB_WORKSPACE/hr_pt_fix.py" "${WORK_DIR}/xnu/bsd/pthread"
-              echo "HACKINTOSH REBORN pthread added"
+              echo "DARWINX pthread added"
           """
           open(p, 'w').write(s.replace('patches() {\n', 'patches() {\n' + add, 1))
           PY
