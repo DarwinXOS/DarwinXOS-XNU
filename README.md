@@ -7,7 +7,7 @@ Push this folder to a repository (use `git push`, including the hidden `.github`
 then open Actions > build-xnu-and-boot. The `kernel` job builds; the `boot` job boots it in QEMU.
 
 ## Build on an Intel Mac
-Needs Xcode, git, jq and cmake. Run `./build.sh`.
+Needs Xcode, git, jq and cmake. Run `bash build.sh`.
 It downloads and installs Apple's Kernel Debug Kit (asks for sudo).
 
 ## Layout
