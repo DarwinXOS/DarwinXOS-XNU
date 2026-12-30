@@ -1,4 +1,4 @@
-/* Hackintosh Reborn boot loader, step 1d: start XNU and give it what it needs. */
+/* DarwinX OS boot loader, step 1d: start XNU and give it what it needs. */
 #include <stdint.h>
 typedef uint16_t c16; typedef uint64_t u64; typedef uint32_t u32;
 typedef u64 status; typedef void *handle;
@@ -280,7 +280,7 @@ static void show_kernel(handle img, systab *st) {
 
 status efi_main(handle img, systab *st) {
     con = st->con;
-    print("\nHackintosh Reborn boot loader\n");
+    print("\nDarwinX OS boot loader\n");
     show_kernel(img, st);
     void (*reset)(int, status, u64, void *) = (void *)st->rt->f[10];
     void (*stall)(u64) = (void *)st->bs->f[28];
