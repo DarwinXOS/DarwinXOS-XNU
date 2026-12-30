@@ -24,6 +24,27 @@ static long sys(long n, long a, long b, long c) {
     return failed ? -r : r;
 }
 static void say_to(long con, const char *s) { size_t n = 0; while (s[n]) n++; sys(4, con, (long)s, n); }
+struct entry { unsigned long ino, seek; unsigned short reclen, namlen; unsigned char type; char name[]; };
+static void list(long con, const char *path) {
+    char buf[1024]; long base = 0, n, fd = sys(5, (long)path, 0, 0);
+    if (fd < 0) { say_to(con, "no such folder\n"); return; }
+    register long r10 __asm__("r10") = (long)&base;
+    for (;;) {                                             /* getdirentries64 */
+        unsigned char failed;
+        __asm__ volatile("syscall; setc %1" : "=a"(n), "=qm"(failed) : "a"(0x2000000 | 344), "D"(fd),
+                         "S"(buf), "d"((long)sizeof buf), "r"(r10) : "rcx", "r11", "memory");
+        if (failed || n <= 0) break;
+        for (long i = 0; i < n; ) {
+            struct entry *e = (struct entry *)(buf + i);
+            if (e->name[0] != '.') { say_to(con, e->name); say_to(con, e->type == 4 ? "/  " : "  "); }
+            if (!e->reclen) break;
+            i += e->reclen;
+        }
+    }
+    say_to(con, "\n");
+    sys(6, fd, 0, 0);
+}
+static int begins(const char *s, const char *p) { while (*p) if (*s++ != *p++) return 0; return 1; }
 static int is(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
 
 __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void _start(void) {
@@ -38,7 +59,15 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
         line[n] = 0;
         if (!n) continue;
-        if (is(line, "help"))        say("commands: help, about, echo <text>, reboot\n");
+        if (is(line, "help"))        say("commands: help, about, echo <text>, ls [folder], cd <folder>, cat <file>, reboot\n");
+        else if (is(line, "ls"))     list(con, ".");
+        else if (begins(line, "ls ")) list(con, line + 3);
+        else if (begins(line, "cd ")) { if (sys(12, (long)(line + 3), 0, 0) < 0) say("no such folder\n"); }
+        else if (begins(line, "cat ")) {
+            char buf[256]; long got, fd = sys(5, (long)(line + 4), 0, 0);
+            if (fd < 0) say("no such file\n");
+            else { while ((got = sys(3, fd, (long)buf, sizeof buf)) > 0) sys(4, con, (long)buf, got); sys(6, fd, 0, 0); }
+        }
         else if (is(line, "about"))  say("Hackintosh Reborn: our own boot loader, XNU kernel and shell\n");
         else if (line[0] == 'e' && line[1] == 'c' && line[2] == 'h' && line[3] == 'o' && line[4] == ' ') {
             say(line + 5); say("\n");
@@ -67,8 +96,17 @@ cmds = (segment(b"__PAGEZERO", 0, base, 0, 0, 0) + segment(b"__TEXT", base, size
         + struct.pack("<IIII21Q", 5, 184, 4, 42, *regs))
 header = struct.pack("<8I", 0xfeedfacf, 0x01000007, 3, 2, 3, len(cmds), 1, 0) + cmds
 image = header.ljust(start, b"\0") + code
-open("out/ramdisk", "wb").write(image.ljust(size, b"\0"))
+open("out/launchd", "wb").write(image.ljust(size, b"\0"))
 PY
+# make the root disk: a small HFS+ volume laid out like macOS
+sudo modprobe hfsplus 2>/dev/null || { sudo apt-get install -y "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe hfsplus; }
+rm -f out/ramdisk; truncate -s 8M out/ramdisk
+mkfs.hfsplus -v Reborn out/ramdisk >/dev/null
+mkdir -p out/root && sudo mount -t hfsplus -o loop out/ramdisk out/root
+sudo mkdir -p out/root/{sbin,bin,dev,etc,tmp,usr/lib}
+sudo cp out/launchd out/root/sbin/launchd && sudo chmod 755 out/root/sbin/launchd
+echo "Welcome to Hackintosh Reborn. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
+sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
 cp /usr/share/OVMF/OVMF_VARS_4M.fd out/vars.fd
 cat > out/where.py <<'PY'
@@ -81,7 +119,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "about", "echo it works", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "cd /etc", "ls", "reboot"]
 seen = b""; asked = 0; end = time.time() + 120
 with open("out/serial.log", "wb") as log:
     while time.time() < end:
