@@ -1,0 +1,191 @@
+55:[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/patches/26.0/link_kdk.patch (already upstream, previously applied, or malformed): error: patch failed: makedefs/MakeInc.def:1095
+57:[33;01m[warning] [39;49;00mSkipping patch /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/patches/26.0/remove_applefeatures_include.patch (already upstream, previously applied, or malformed): error: patch failed: osfmk/vm/vm_resident.c:61
+59-[35;01m ⇒ [39;49;00mApplying patch: /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/patches/26.0/simplify_san_lipo.patch
+60-[35;01m ⇒ [39;49;00mCreating virtual environment
+61-[34;01m[info] [39;49;00mActivating virtual environment
+--
+4127:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][2](clscook_ELF64.o)) was built for newer 'macO
+4128:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][3](clscook.o)) was built for newer 'macOS' ver
+4129:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][5](cook.o)) was built for newer 'macOS' versio
+4130:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][6](data.o)) was built for newer 'macOS' versio
+4131:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][7](gelf.o)) was built for newer 'macOS' versio
+4132:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][8](getehdr.o)) was built for newer 'macOS' ver
+4133:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][9](getident.o)) was built for newer 'macOS' ve
+4134:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][10](getscn.o)) was built for newer 'macOS' ver
+4135:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][11](getshdr.o)) was built for newer 'macOS' ve
+4136:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][12](input.o)) was built for newer 'macOS' vers
+4137:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][13](kind.o)) was built for newer 'macOS' versi
+4138:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][14](ndxscn.o)) was built for newer 'macOS' ver
+4139:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][15](nextscn.o)) was built for newer 'macOS' ve
+4140:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][16](strptr.o)) was built for newer 'macOS' ver
+4141:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][17](xlate.o)) was built for newer 'macOS' vers
+4142:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][18](begin.o)) was built for newer 'macOS' vers
+4143:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][19](end.o)) was built for newer 'macOS' versio
+4144:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][20](error.o)) was built for newer 'macOS' vers
+4145:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][21](getdata.o)) was built for newer 'macOS' ve
+4146:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[x86_64][23](xlate64.o)) was built for newer 'macOS' ve
+4147:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/dtrace.build/Release/ctfdump.build/Objects-normal/x86_64/ctfdump_lto.o) was built for newe
+4148-
+4149-CompileC /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/dtrace.build/Release/ctfdump.build/Objects-normal/arm64/array.o /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/tools/ctfconvert/array.c normal arm64 c com.apple.compilers.llvm.clang
+4150-    cd /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace
+--
+4166:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][2](clscook_ELF64.o)) was built for newer 'macOS
+4167:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][3](clscook.o)) was built for newer 'macOS' vers
+4168:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][5](cook.o)) was built for newer 'macOS' version
+4169:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][6](data.o)) was built for newer 'macOS' version
+4170:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][7](gelf.o)) was built for newer 'macOS' version
+4171:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][8](getehdr.o)) was built for newer 'macOS' vers
+4172:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][9](getident.o)) was built for newer 'macOS' ver
+4173:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][10](getscn.o)) was built for newer 'macOS' vers
+4174:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][11](getshdr.o)) was built for newer 'macOS' ver
+4175:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][12](input.o)) was built for newer 'macOS' versi
+4176:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][13](kind.o)) was built for newer 'macOS' versio
+4177:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][14](ndxscn.o)) was built for newer 'macOS' vers
+4178:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][15](nextscn.o)) was built for newer 'macOS' ver
+4179:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][16](strptr.o)) was built for newer 'macOS' vers
+4180:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][17](xlate.o)) was built for newer 'macOS' versi
+4181:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][18](begin.o)) was built for newer 'macOS' versi
+4182:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][19](end.o)) was built for newer 'macOS' version
+4183:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][20](error.o)) was built for newer 'macOS' versi
+4184:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][21](getdata.o)) was built for newer 'macOS' ver
+4185:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/UninstalledProducts/macosx/libelf.a[arm64][23](xlate64.o)) was built for newer 'macOS' ver
+4186:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace/dtrace.xcodeproj: ctfdump: ld: warning: object file (/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/build/dtrace.obj/dtrace.build/Release/ctfdump.build/Objects-normal/arm64/ctfdump_lto.o) was built for newer
+4187-
+4188-CreateUniversalBinary /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/fakeroot/usr/local/bin/ctfdump normal arm64\ x86_64 (in target 'ctfdump' from project 'dtrace')
+4189-    cd /Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/dtrace
+--
+3156821:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:787:20: error: variable has incomplete type 'struct aks_cred_s'
+3156822-  787 |         struct aks_cred_s access_in;
+3156823-      |                           ^
+3156824-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:787:9: note: forward declaration of 'struct aks_cred_s'
+--
+3156827:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:788:27: error: variable has incomplete type 'struct aks_wrapped_key_s'
+3156828-  788 |         struct aks_wrapped_key_s wrapped_key_in, wrapped_key_out;
+3156829-      |                                  ^
+3156830-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:788:9: note: forward declaration of 'struct aks_wrapped_key_s'
+--
+3156838:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:788:43: error: variable has incomplete type 'struct aks_wrapped_key_s'
+3156839-  788 |         struct aks_wrapped_key_s wrapped_key_in, wrapped_key_out;
+3156840-      |                                                  ^
+3156841-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:788:9: note: forward declaration of 'struct aks_wrapped_key_s'
+--
+3156844:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:1175:23: error: variable has incomplete type 'struct aks_cred_s'
+3156845- 1175 |                                 struct aks_cred_s access_in;
+3156846-      |                                                   ^
+3156847-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:1175:12: note: forward declaration of 'struct aks_cred_s'
+--
+3156850:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:1176:30: error: variable has incomplete type 'struct aks_wrapped_key_s'
+3156851- 1176 |                                 struct aks_wrapped_key_s wrapped_key_in;
+3156852-      |                                                          ^
+3156853-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:1176:12: note: forward declaration of 'struct aks_wrapped_key_s'
+--
+3156856:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2080:20: error: variable has incomplete type 'struct aks_cred_s'
+3156857- 2080 |         struct aks_cred_s access_in;
+3156858-      |                           ^
+3156859-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2080:9: note: forward declaration of 'struct aks_cred_s'
+--
+3156862:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2081:27: error: variable has incomplete type 'struct aks_wrapped_key_s'
+3156863- 2081 |         struct aks_wrapped_key_s wrapped_key_in;
+3156864-      |                                  ^
+3156865-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2081:9: note: forward declaration of 'struct aks_wrapped_key_s'
+--
+3156868:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2082:27: error: variable has incomplete type 'struct aks_wrapped_key_s'
+3156869- 2082 |         struct aks_wrapped_key_s wrapped_key_out;
+3156870-      |                                  ^
+3156871-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2081:9: note: forward declaration of 'struct aks_wrapped_key_s'
+--
+3156874:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2161:20: error: variable has incomplete type 'struct aks_cred_s'
+3156875- 2161 |         struct aks_cred_s access_in;
+3156876-      |                           ^
+3156877-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2161:9: note: forward declaration of 'struct aks_cred_s'
+--
+3156880:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2162:27: error: variable has incomplete type 'struct aks_wrapped_key_s'
+3156881- 2162 |         struct aks_wrapped_key_s wrapped_key_in;
+3156882-      |                                  ^
+3156883-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2162:9: note: forward declaration of 'struct aks_wrapped_key_s'
+--
+3156886:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2163:23: error: variable has incomplete type 'struct aks_raw_key_s'
+3156887- 2163 |         struct aks_raw_key_s key_out;
+3156888-      |                              ^
+3156889-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2163:9: note: forward declaration of 'struct aks_raw_key_s'
+--
+3156892:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2197:56: error: use of undeclared identifier 'AKS_RAW_KEY_WRAPPEDKEY'
+3156893- 2197 |                 cpx_set_is_sep_wrapped_key(cpx, ISSET(key_out.flags, AKS_RAW_KEY_WRAPPEDKEY));
+3156894-      |                                                                      ^~~~~~~~~~~~~~~~~~~~~~
+3156895:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2366:20: error: variable has incomplete type 'struct aks_cred_s'
+3156896- 2366 |         struct aks_cred_s access_in;
+3156897-      |                           ^
+3156898-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2366:9: note: forward declaration of 'struct aks_cred_s'
+--
+3156901:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2367:27: error: variable has incomplete type 'struct aks_wrapped_key_s'
+3156902- 2367 |         struct aks_wrapped_key_s wrapped_key_out;
+3156903-      |                                  ^
+3156904-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2367:9: note: forward declaration of 'struct aks_wrapped_key_s'
+--
+3156907:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2368:23: error: variable has incomplete type 'struct aks_raw_key_s'
+3156908- 2368 |         struct aks_raw_key_s key_out;
+3156909-      |                              ^
+3156910-/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2368:9: note: forward declaration of 'struct aks_raw_key_s'
+--
+3156913:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2472:24: error: use of undeclared identifier 'AKS_RAW_KEY_WRAPPEDKEY'
+3156914- 2472 |                         if (key_out.flags & AKS_RAW_KEY_WRAPPEDKEY) {
+3156915-      |                                             ^~~~~~~~~~~~~~~~~~~~~~
+3156916:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2547:8: error: member reference base type 'void' is not a structure or union
+3156917- 2547 |         access->inode = cp->c_fileid;
+3156918-      |         ~~~~~~^ ~~~~~
+3156919:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2548:8: error: member reference base type 'void' is not a structure or union
+3156920- 2548 |         access->pid = proc_pid(proc);
+3156921-      |         ~~~~~~^ ~~~
+3156922:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2549:8: error: member reference base type 'void' is not a structure or union
+3156923- 2549 |         access->uid = kauth_cred_getuid(cred);
+3156924-      |         ~~~~~~^ ~~~
+3156925:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2550:19: error: member reference base type 'void' is not a structure or union
+3156926- 2550 |         uuid_copy (access->volume_uuid, hfs_uuid);      
+3156927-      |                    ~~~~~~^ ~~~~~~~~~~~
+3156928:/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2553:9: error: member reference base type 'void' is not a structure or union
+3156929- 2553 |                 access->key_revision = cp->c_cpentry->cp_key_revision;
+3156930-      |                 ~~~~~~^ ~~~~~~~~~~~~
+3156931-21 errors generated.
+3156932:make[7]: *** [hfs_cprotect.o] Error 1
+3156933-make[7]: *** Waiting for unfinished jobs....
+----- last lines of the log -----
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2367:27: error: variable has incomplete type 'struct aks_wrapped_key_s'
+ 2367 |         struct aks_wrapped_key_s wrapped_key_out;
+      |                                  ^
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2367:9: note: forward declaration of 'struct aks_wrapped_key_s'
+ 2367 |         struct aks_wrapped_key_s wrapped_key_out;
+      |                ^
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2368:23: error: variable has incomplete type 'struct aks_raw_key_s'
+ 2368 |         struct aks_raw_key_s key_out;
+      |                              ^
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2368:9: note: forward declaration of 'struct aks_raw_key_s'
+ 2368 |         struct aks_raw_key_s key_out;
+      |                ^
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2472:24: error: use of undeclared identifier 'AKS_RAW_KEY_WRAPPEDKEY'
+ 2472 |                         if (key_out.flags & AKS_RAW_KEY_WRAPPEDKEY) {
+      |                                             ^~~~~~~~~~~~~~~~~~~~~~
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2547:8: error: member reference base type 'void' is not a structure or union
+ 2547 |         access->inode = cp->c_fileid;
+      |         ~~~~~~^ ~~~~~
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2548:8: error: member reference base type 'void' is not a structure or union
+ 2548 |         access->pid = proc_pid(proc);
+      |         ~~~~~~^ ~~~
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2549:8: error: member reference base type 'void' is not a structure or union
+ 2549 |         access->uid = kauth_cred_getuid(cred);
+      |         ~~~~~~^ ~~~
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2550:19: error: member reference base type 'void' is not a structure or union
+ 2550 |         uuid_copy (access->volume_uuid, hfs_uuid);      
+      |                    ~~~~~~^ ~~~~~~~~~~~
+/Users/runner/work/DarwinXOS-XNU/DarwinXOS-XNU/darwin-xnu-build/xnu/bsd/hfs/hfs_cprotect.c:2553:9: error: member reference base type 'void' is not a structure or union
+ 2553 |                 access->key_revision = cp->c_cpentry->cp_key_revision;
+      |                 ~~~~~~^ ~~~~~~~~~~~~
+21 errors generated.
+make[7]: *** [hfs_cprotect.o] Error 1
+make[7]: *** Waiting for unfinished jobs....
+make[6]: *** [build_all] Error 2
+make[5]: *** [do_all] Error 2
+make[4]: *** [build_all] Error 2
+make[3]: *** [build_all_recurse_into_conf] Error 2
+make[2]: *** [build_all_recurse_into_bsd] Error 2
+make[1]: *** [build_all_bootstrap_RELEASE^X86_64^NONE] Error 2
+make: *** [install] Error 2
