@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
 # Builds IOStorageFamily into an XNU source tree. usage: add_to_xnu.py path/to/xnu
-import sys, os, glob, re, zipfile, tempfile, plistlib
+import sys, os, glob, re, plistlib
 
 here = os.path.dirname(os.path.abspath(__file__))
 xnu = sys.argv[1]
-tmp = tempfile.mkdtemp()
-zipfile.ZipFile(glob.glob(here + "/IOStorageFamily-*.zip")[0]).extractall(tmp)
-src = glob.glob(tmp + "/*")[0]
+src = here + "/IOStorageFamily"
 
 code, heads = xnu + "/iokit/Storage", xnu + "/iokit/IOKit/storage"
 os.makedirs(code, exist_ok=True)
