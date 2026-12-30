@@ -11,13 +11,14 @@ Needs Xcode, git, jq and cmake. Run `bash build.sh`.
 It downloads and installs Apple's Kernel Debug Kit (asks for sudo).
 
 ## Layout
-- `sources/`  Apple source zips used for the build
 - `darwinx/`  DarwinX patches: test crypto stubs, platform driver, boot fixes, HFS+, pthread
-- `drivers/`  drivers compiled into the kernel (IOStorageFamily)
+- `drivers/`  storage driver source (IOStorageFamily), compiled into the kernel
 - `boot/`     UEFI loader and QEMU test
 - `build.sh`  the build
 
-Still downloaded at build time: blacktop/darwin-xnu-build, Libsystem, libpthread, the KDK.
+Downloaded at build time: Apple sources (versions listed in `build.sh`), blacktop/darwin-xnu-build and the KDK.
 Set `BLACKTOP_REF` to a commit hash to pin the build script.
 
 **Test only:** the crypto stubs give no security and code-signing checks are skipped.
+
+If a build fails, read `errors.txt` in the run artifacts.

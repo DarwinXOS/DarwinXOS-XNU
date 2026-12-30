@@ -19,6 +19,7 @@ jobs:
           path: |
             out-kernel/xnu-kernel.tar.gz
             out-kernel/build.log
+            out-kernel/errors.txt
   boot:
     needs: kernel
     runs-on: ubuntu-latest
