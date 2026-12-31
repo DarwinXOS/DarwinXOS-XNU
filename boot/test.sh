@@ -54,6 +54,35 @@ static void list(long con, const char *path) {
 static int begins(const char *s, const char *p) { while (*p) if (*s++ != *p++) return 0; return 1; }
 static int is(const char *a, const char *b) { while (*a && *a == *b) a++, b++; return *a == *b; }
 
+/* fork returns twice: the second value (rdx) is 1 in the child */
+static long sys_fork(long *is_child) {
+    long r, d; unsigned char failed;
+    __asm__ volatile("syscall; setc %1" : "=a"(r), "=qm"(failed), "=d"(d)
+                     : "a"(0x2000000 | 2) : "rcx", "rsi", "rdi", "r8", "r9", "r10", "r11", "memory");
+    *is_child = d;
+    return failed ? -r : r;
+}
+static void run(long con, const char *path) {
+    long child, pid = sys_fork(&child);
+    if (child) {
+        for (long fd = 0; fd < 3; fd++) if (fd != con) sys(90, con, fd, 0);   /* dup2 */
+        const char *argv[] = { path, 0 };
+        const char *envp[] = { 0 };
+        long r = sys(59, (long)path, (long)argv, (long)envp);                  /* execve */
+        char e[] = "exec failed, error 00\n"; e[19] += -r / 10 % 10; e[20] += -r % 10;
+        say_to(con, e);
+        sys(1, 127, 0, 0);                                                     /* exit */
+    }
+    if (pid < 0) { say_to(con, "fork failed\n"); return; }
+    int status = 0;
+    if (sys4(7, pid, (long)&status, 0, 0) < 0) { say_to(con, "wait failed\n"); return; }
+    char m[] = "[exit 000]\n";
+    int code = status & 127 ? status & 127 : (status >> 8) & 255;
+    m[6] += code / 100; m[7] += code / 10 % 10; m[8] += code % 10;
+    if (status & 127) { say_to(con, "killed by signal "); }
+    say_to(con, m);
+}
+
 __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void _start(void) {
     char line[128];
 #define say(s) say_to(con, s)
@@ -66,7 +95,8 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
         line[n] = 0;
         if (!n) continue;
-        if (is(line, "help"))        say("commands: help, about, echo <text>, ls [folder], cd <folder>, cat <file>, write <file> <text>, mount, umount, mkdir, rmdir, rm, mv, reboot, halt\n");
+        if (is(line, "help"))        say("commands: help, about, echo <text>, ls [folder], cd <folder>, cat <file>, run <file>, write <file> <text>, mount, umount, mkdir, rmdir, rm, mv, reboot, halt\n");
+        else if (begins(line, "run ")) run(con, line + 4);
         else if (is(line, "ls"))     list(con, ".");
         else if (begins(line, "ls ")) list(con, line + 3);
         else if (begins(line, "cd ")) { if (sys(12, (long)(line + 3), 0, 0) < 0) say("no such folder\n"); }
@@ -119,27 +149,41 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
     }
 }
 C
+cat > out/hello.c <<'C'
+/* first program started by the shell: static, no libSystem, no dyld */
+__attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void _start(void) {
+    static const char msg[] = "Hello from a program on DarwinX!\n";
+    long r;
+    __asm__ volatile("syscall" : "=a"(r) : "a"(0x2000004), "D"(1L), "S"(msg), "d"(sizeof msg - 1)
+                     : "rcx", "r11", "memory");                          /* write */
+    __asm__ volatile("syscall" : "=a"(r) : "a"(0x2000001), "D"(0L) : "rcx", "r11", "memory"); /* exit */
+    __builtin_unreachable();
+}
+C
 cat > out/shell.ld <<'LD'
 SECTIONS { . = 0x100000000 + 0x200; .text : { *(.text.start) *(.text*) *(.rodata*) } /DISCARD/ : { *(.note*) *(.comment) *(.eh_frame) } }
 LD
-clang -target x86_64-linux-gnu -ffreestanding -fno-pic -mcmodel=large -fno-stack-protector -fno-asynchronous-unwind-tables -mno-red-zone -O1 -Wall -c out/shell.c -o out/shell.o
-ld -m elf_x86_64 -T out/shell.ld -e _start out/shell.o -o out/shell.elf
-objcopy -O binary out/shell.elf out/shell.bin
+for p in shell hello; do
+  clang -target x86_64-linux-gnu -ffreestanding -fno-pic -mcmodel=large -fno-stack-protector -fno-asynchronous-unwind-tables -mno-red-zone -O1 -Wall -c out/$p.c -o out/$p.o
+  ld -m elf_x86_64 -T out/shell.ld -e _start out/$p.o -o out/$p.elf
+  objcopy -O binary out/$p.elf out/$p.bin
+done
 python3 - <<'PY'
 import struct
-code = open("out/shell.bin", "rb").read()
 base = 0x100000000
 start = 0x200                                # code starts here (same as in shell.ld)
-size = (start + len(code) + 4095) // 4096 * 4096
 def segment(name, addr, vsize, off, fsize, prot):
     return struct.pack("<II16sQQQQIIII", 0x19, 72, name, addr, vsize, off, fsize, prot, prot, 0, 0)
-regs = [0] * 21
-regs[16] = base + start                      # first instruction
-cmds = (segment(b"__PAGEZERO", 0, base, 0, 0, 0) + segment(b"__TEXT", base, size, 0, size, 5)
-        + struct.pack("<IIII21Q", 5, 184, 4, 42, *regs))
-header = struct.pack("<8I", 0xfeedfacf, 0x01000007, 3, 2, 3, len(cmds), 1, 0) + cmds
-image = header.ljust(start, b"\0") + code
-open("out/launchd", "wb").write(image.ljust(size, b"\0"))
+for source, target in (("shell", "launchd"), ("hello", "hello")):
+    code = open(f"out/{source}.bin", "rb").read()
+    size = (start + len(code) + 4095) // 4096 * 4096
+    regs = [0] * 21
+    regs[16] = base + start                  # first instruction
+    cmds = (segment(b"__PAGEZERO", 0, base, 0, 0, 0) + segment(b"__TEXT", base, size, 0, size, 5)
+            + struct.pack("<IIII21Q", 5, 184, 4, 42, *regs))
+    header = struct.pack("<8I", 0xfeedfacf, 0x01000007, 3, 2, 3, len(cmds), 1, 0) + cmds
+    image = header.ljust(start, b"\0") + code
+    open(f"out/{target}", "wb").write(image.ljust(size, b"\0"))
 PY
 # make the root disk: a small HFS+ volume laid out like macOS
 sudo modprobe hfsplus 2>/dev/null || { sudo apt-get install -y "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe hfsplus; }
@@ -148,6 +192,7 @@ mkfs.hfsplus -v DarwinX out/ramdisk >/dev/null
 mkdir -p out/root && sudo mount -t hfsplus -o loop out/ramdisk out/root
 sudo mkdir -p out/root/{sbin,bin,dev,etc,tmp,usr/lib}
 sudo cp out/launchd out/root/sbin/launchd && sudo chmod 755 out/root/sbin/launchd
+sudo cp out/hello out/root/bin/hello && sudo chmod 755 out/root/bin/hello
 echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
 sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
@@ -165,7 +210,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
 seen = b""; asked = 0; end = time.time() + 240
 with open("out/serial.log", "wb") as log:
     while time.time() < end:
