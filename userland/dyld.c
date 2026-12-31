@@ -1,6 +1,7 @@
 /* DarwinX dyld: loads the libraries a program asks for, connects the symbols, calls main.
  * The kernel enters here with: sp[0] = the program's mach_header, sp[1] = argc, sp[2..] = argv
- * Not supported yet: chained fixups, libraries that need other libraries, initializers.
+ * Handles classic and chained fixups, libraries that need libraries, and startup functions.
+ * Not supported yet: thread-local variables, the shared cache, dlopen.
  * No global variables: dyld is one read-only segment. */
 #include "sys.h"
 typedef unsigned char u8;
@@ -17,7 +18,7 @@ __asm__(".section .text.start,\"ax\"\n"
         ".text\n");
 
 #define MAX_SEGMENTS 16
-#define MAX_LIBRARIES 16
+#define MAX_LIBRARIES 32
 
 struct segment { u64 vmaddr, vmsize, fileoff, filesize; u32 prot; };
 struct image {
@@ -26,7 +27,9 @@ struct image {
     struct segment seg[MAX_SEGMENTS];
     int count;
     const u8 *linkedit;                 /* add a file offset to this to get the address */
-    const u32 *info, *symtab;           /* LC_DYLD_INFO and LC_SYMTAB */
+    const u32 *info, *symtab, *chains;  /* LC_DYLD_INFO, LC_SYMTAB, LC_DYLD_CHAINED_FIXUPS */
+    const char *path;
+    int initialized;
 };
 
 static void stop(const char *why, const char *what) {
@@ -51,7 +54,9 @@ static void parse(struct image *im, const u8 *header) {
     u64 text = 0, le_addr = 0, le_off = 0;
     im->header = header;
     im->count = 0;
-    im->info = im->symtab = 0;
+    im->info = im->symtab = im->chains = 0;
+    im->path = "";
+    im->initialized = 0;
     const u8 *c = header + 32;
     for (u32 i = 0; i < ncmds; i++, c = next_command(c)) {
         u32 cmd = *(const u32 *)c;
@@ -67,7 +72,7 @@ static void parse(struct image *im, const u8 *header) {
         }
         if (cmd == 0x22 || cmd == 0x80000022) im->info = (const u32 *)c;
         if (cmd == 0x2) im->symtab = (const u32 *)c;
-        if (cmd == 0x80000034) stop("chained fixups are not supported yet", "");
+        if (cmd == 0x80000034) im->chains = (const u32 *)c;
     }
     im->slide = (long)header - (long)text;
     im->linkedit = (const u8 *)(le_addr + im->slide - le_off);
@@ -145,7 +150,7 @@ static void rebase(struct image *im) {
     }
 }
 
-static u64 lookup(struct image *lib, int libs, const char *name) {
+static u64 lookup(struct image *lib, int libs, const char *name, int weak) {
     for (int i = 0; i < libs; i++) {
         const u32 *st = lib[i].symtab;                                 /* symoff nsyms stroff */
         if (!st) continue;
@@ -157,7 +162,7 @@ static u64 lookup(struct image *lib, int libs, const char *name) {
             if (same(strings + *(const u32 *)sym, name)) return *(const u64 *)(sym + 8) + lib[i].slide;
         }
     }
-    stop("symbol not found: ", name);
+    if (!weak) stop("symbol not found: ", name);
     return 0;
 }
 
@@ -167,6 +172,7 @@ static void bind(struct image *im, struct image *lib, int libs, u32 start, u32 s
     const char *name = "";
     int seg = 0;
     u64 off = 0, addend = 0;
+    int weak = 0;
     while (p < end) {
         u8 op = *p & 0xf0, imm = *p & 0x0f;
         p++;
@@ -174,7 +180,7 @@ static void bind(struct image *im, struct image *lib, int libs, u32 start, u32 s
         if (op == 0x00) { if (lazy) continue; break; }
         else if (op == 0x10 || op == 0x30 || op == 0x50) continue;     /* library number, type */
         else if (op == 0x20) uleb(&p);
-        else if (op == 0x40) { name = (const char *)p; while (*p++) {} }
+        else if (op == 0x40) { weak = imm & 1; name = (const char *)p; while (*p++) {} }
         else if (op == 0x60) {                                         /* signed addend */
             const u8 *q = p;
             u64 v = uleb(&p);
@@ -189,7 +195,123 @@ static void bind(struct image *im, struct image *lib, int libs, u32 start, u32 s
         else if (op == 0xb0) count = 1, skip = imm * 8;
         else if (op == 0xc0) count = uleb(&p), skip = uleb(&p);
         else stop("unknown bind opcode", "");
-        for (; count; count--, off += 8 + skip) *slot(im, seg, off) = lookup(lib, libs, name) + addend;
+        for (; count; count--, off += 8 + skip) {
+            u64 target = lookup(lib, libs, name, weak);
+            *slot(im, seg, off) = target ? target + addend : 0;
+        }
+    }
+}
+
+/* newer programs: each pointer to fix says where the next one is */
+static void chained(struct image *im, struct image *lib, int libs) {
+    const u8 *data = im->linkedit + im->chains[2];
+    const u32 *h = (const u32 *)data;          /* version starts imports symbols count format */
+    const u8 *starts = data + h[1], *imports = data + h[2];
+    const char *symbols = (const char *)data + h[3];
+    u32 count = h[4], format = h[5];
+    if (h[6]) stop("compressed symbol names are not supported", "");
+    u32 segments = *(const u32 *)starts;
+    for (u32 s = 0; s < segments; s++) {
+        u32 offset = ((const u32 *)starts)[1 + s];
+        if (!offset) continue;
+        const u8 *seg = starts + offset;
+        unsigned short page_size = *(const unsigned short *)(seg + 4);
+        unsigned short kind = *(const unsigned short *)(seg + 6);
+        u64 segment_offset = *(const u64 *)(seg + 8);
+        unsigned short pages = *(const unsigned short *)(seg + 20);
+        const unsigned short *first = (const unsigned short *)(seg + 22);
+        if (kind != 2 && kind != 6) stop("unsupported pointer format", "");
+        for (u32 page = 0; page < pages; page++) {
+            if (first[page] == 0xffff) continue;
+            u64 *p = (u64 *)(im->header + segment_offset + (u64)page * page_size + first[page]);
+            for (;;) {
+                u64 raw = *p, next = (raw >> 51) & 0xfff;
+                if (raw >> 63) {                                    /* a symbol from a library */
+                    u64 n = raw & 0xffffff, addend = (raw >> 24) & 0xff, entry;
+                    const char *name = 0;
+                    int weak = 0;
+                    if (n >= count) stop("bad import number", "");
+                    if (format == 1 || format == 2) {
+                        const u32 *e = (const u32 *)imports + n * format;
+                        entry = e[0];
+                        weak = (entry >> 8) & 1;
+                        name = symbols + (entry >> 9);
+                        if (format == 2) addend += (long)(int)e[1];
+                    } else if (format == 3) {
+                        const u64 *e = (const u64 *)imports + n * 2;
+                        weak = (e[0] >> 16) & 1;
+                        name = symbols + (e[0] >> 32);
+                        addend += e[1];
+                    } else stop("unsupported import format", "");
+                    u64 target = lookup(lib, libs, name, weak);
+                    *p = target ? target + addend : 0;
+                } else {                                            /* a pointer inside this image */
+                    u64 target = raw & 0xfffffffffUL, high = (raw >> 36) & 0xff;
+                    target += kind == 6 ? (u64)im->header : (u64)im->slide;
+                    *p = target | high << 56;
+                }
+                if (!next) break;
+                p = (u64 *)((u8 *)p + next * 4);
+            }
+        }
+    }
+}
+
+static int is_dependency(u32 cmd) {             /* load, weak load, re-export */
+    return cmd == 0xc || cmd == 0x80000018 || cmd == 0x8000001f;
+}
+
+/* load every library that im needs, unless it is already loaded */
+static void load_dependencies(struct image *im, struct image *lib, int *libs) {
+    const u8 *c = im->header + 32;
+    for (u32 n = ((const u32 *)im->header)[4]; n; n--, c = next_command(c)) {
+        if (!is_dependency(*(const u32 *)c)) continue;
+        const char *path = (const char *)c + ((const u32 *)c)[2];
+        int i = 0;
+        while (i < *libs && !same(lib[i].path, path)) i++;
+        if (i < *libs) continue;
+        if (*libs == MAX_LIBRARIES) stop("too many libraries", "");
+        parse(&lib[*libs], load(path));
+        lib[(*libs)++].path = path;
+    }
+}
+
+typedef void (*initializer)(int, char **, char **);
+
+/* run the startup functions of an image, after those of the libraries it needs */
+static void initialize(struct image *im, struct image *lib, int libs, int argc, char **argv) {
+    if (im->initialized) return;
+    im->initialized = 1;
+    const u8 *c = im->header + 32;
+    for (u32 n = ((const u32 *)im->header)[4]; n; n--, c = next_command(c)) {
+        if (!is_dependency(*(const u32 *)c)) continue;
+        const char *path = (const char *)c + ((const u32 *)c)[2];
+        for (int i = 0; i < libs; i++)
+            if (same(lib[i].path, path)) initialize(&lib[i], lib, libs, argc, argv);
+    }
+    c = im->header + 32;
+    for (u32 n = ((const u32 *)im->header)[4]; n; n--, c = next_command(c)) {
+        if (*(const u32 *)c != 0x19) continue;
+        u32 sections = *(const u32 *)(c + 64);
+        for (const u8 *s = c + 72; sections; sections--, s += 80) {
+            u64 addr = *(const u64 *)(s + 32) + im->slide, size = *(const u64 *)(s + 40);
+            u32 type = *(const u32 *)(s + 64) & 0xff;
+            if (type == 0x9)                                       /* pointers to functions */
+                for (u64 i = 0; i < size / 8; i++)
+                    ((initializer *)addr)[i](argc, argv, argv + argc + 1);
+            if (type == 0x16)                                      /* offsets from the header */
+                for (u64 i = 0; i < size / 4; i++)
+                    ((initializer)(im->header + ((const u32 *)addr)[i]))(argc, argv, argv + argc + 1);
+        }
+    }
+}
+
+static void fix(struct image *im, struct image *lib, int libs) {
+    if (im->chains) chained(im, lib, libs);
+    else if (im->info) {
+        rebase(im);
+        bind(im, lib, libs, im->info[4], im->info[5], 0);          /* bind */
+        bind(im, lib, libs, im->info[8], im->info[9], 1);          /* lazy bind */
     }
 }
 
@@ -203,30 +325,19 @@ void dyld_main(u64 *sp) {
     parse(&program, header);
 
     u64 entry = 0;
-    u32 ncmds = ((const u32 *)header)[4];
     const u8 *c = header + 32;
-    for (u32 i = 0; i < ncmds; i++, c = next_command(c)) {
-        u32 cmd = *(const u32 *)c;
-        if (cmd == 0x80000028) entry = *(const u64 *)(c + 8);          /* LC_MAIN */
-        if (cmd == 0xc || cmd == 0x80000018) {                         /* LC_LOAD_DYLIB */
-            const char *path = (const char *)c + ((const u32 *)c)[2];
-            if (libs == MAX_LIBRARIES) stop("too many libraries", "");
-            parse(&lib[libs], load(path));
-            const u8 *d = lib[libs].header + 32;
-            for (u32 n = ((const u32 *)lib[libs].header)[4]; n; n--, d = next_command(d))
-                if (*(const u32 *)d == 0xc) stop("a library needs another library: ", path);
-            libs++;
-        }
-    }
+    for (u32 n = ((const u32 *)header)[4]; n; n--, c = next_command(c))
+        if (*(const u32 *)c == 0x80000028) entry = *(const u64 *)(c + 8);      /* LC_MAIN */
     if (!entry) stop("no LC_MAIN", "");
 
-    for (int i = 0; i < libs; i++) rebase(&lib[i]);
-    rebase(&program);
-    if (program.info) {
-        bind(&program, lib, libs, program.info[4], program.info[5], 0);    /* bind */
-        bind(&program, lib, libs, program.info[8], program.info[9], 1);    /* lazy bind */
-    }
+    load_dependencies(&program, lib, &libs);
+    for (int i = 0; i < libs; i++) load_dependencies(&lib[i], lib, &libs);     /* libs grows */
+
+    for (int i = 0; i < libs; i++) fix(&lib[i], lib, libs);
+    fix(&program, lib, libs);
+    initialize(&program, lib, libs, argc, argv);
 
     int (*start)(int, char **, char **) = (int (*)(int, char **, char **))(header + entry);
-    sys3(SYS_EXIT, start(argc, argv, argv + argc + 1), 0, 0);
+    int result = start(argc, argv, argv + argc + 1);
+    sys3(SYS_EXIT, result, 0, 0);
 }
