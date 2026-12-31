@@ -12,4 +12,4 @@ pid=$!
 for i in $(seq 180); do grep -a -q "darwinx> " out/diskboot.log 2>/dev/null && break; sleep 1; done
 kill $pid 2>/dev/null || true
 tail -n 30 out/diskboot.log
-grep -a -q "on device disk0" out/diskboot.log && grep -a -q "darwinx> " out/diskboot.log
+grep -a -q "BSD root: disk0" out/diskboot.log && grep -a -q "darwinx> " out/diskboot.log
