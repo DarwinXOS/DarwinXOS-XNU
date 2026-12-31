@@ -24,4 +24,4 @@ Set `BLACKTOP_REF` to a commit hash to pin the build script.
 If a build fails, read `errors.txt` in the run artifacts.
 
 
-The boot test mounts a second (virtio) disk and reads a file from it. At the shell: `mount`, then `cat /tmp/hello.txt`.
+The boot test mounts a second (virtio) disk and reads a file from it. At the shell: `mount`, then `cat /tmp/hello.txt` or `write /tmp/note.txt some text`. Type `umount` before closing QEMU. `run-disk.bat` boots with the root file system on the disk.

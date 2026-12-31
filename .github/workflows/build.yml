@@ -53,7 +53,7 @@ jobs:
           compression-level: 9
       - name: Pack our OS for Windows
         run: |
-          mkdir os && cp out/disk.img out/data.img os/
+          mkdir os && cp out/disk.img out/data.img out/bootdisk.img out/rootdisk.img os/
           cat > os/run-os.bat <<'BAT'
           @echo off
           cd /d "%~dp0"
@@ -63,7 +63,8 @@ jobs:
           "%Q%\qemu-system-x86_64.exe" -machine q35 -m 2G -cpu Penryn,vendor=GenuineIntel -drive if=pflash,format=raw,readonly=on,file="%Q%\share\edk2-x86_64-code.fd" -drive format=raw,file=disk.img -display none -serial stdio -monitor none -net none -no-reboot -drive format=raw,file=data.img,if=none,id=data -device virtio-blk-pci,drive=data,disable-legacy=off
           pause
           BAT
-          sed -i 's/$/\r/' os/run-os.bat
+          sed 's/file=disk.img/file=bootdisk.img/; s/file=data.img/file=rootdisk.img/; /fsutil/d' os/run-os.bat > os/run-disk.bat
+          sed -i 's/$/\r/' os/run-os.bat os/run-disk.bat
       - uses: actions/upload-artifact@v4
         with:
           name: DarwinX-OS
@@ -71,3 +72,19 @@ jobs:
           compression-level: 9
       - name: Check the disk was read
         run: grep -a -q "read from the virtio disk" out/serial.log
+      - name: Check the file was written to the disk
+        run: |
+          mkdir -p check && sudo mount -t hfsplus -o loop,ro out/data.img check
+          cat check/note.txt
+          grep -q "saved by DarwinX" check/note.txt
+          test -f check/dir/b.txt
+          test ! -e check/gone.txt
+          sudo umount check
+      - name: Boot with the root file system on the disk
+        if: always()
+        run: bash boot/disktest.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: disk-boot-log
+          path: out/diskboot.log

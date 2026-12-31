@@ -155,7 +155,7 @@ static void start_kernel(handle img, systab *st, u64 mem, u64 low, u64 high, u64
     const char *cmd = "-v serial=3 debug=0x14e keepsyms=1 kt_fixed_zones=200";
     int len = 0;
     for (; cmd[len]; len++) a[8 + len] = cmd[len];
-    if (rd_size) { const char *r = " rd=md0"; for (int i = 0; r[i]; i++) a[8 + len++] = r[i]; }
+    { const char *r = rd_size ? " rd=md0" : " rd=disk0"; for (int i = 0; r[i]; i++) a[8 + len++] = r[i]; }
 
     print("Jumping to XNU...\n");
     u64 size, key, dsize; u32 ver;

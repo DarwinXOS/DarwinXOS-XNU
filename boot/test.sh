@@ -66,7 +66,7 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
         line[n] = 0;
         if (!n) continue;
-        if (is(line, "help"))        say("commands: help, about, echo <text>, ls [folder], cd <folder>, cat <file>, mount, reboot\n");
+        if (is(line, "help"))        say("commands: help, about, echo <text>, ls [folder], cd <folder>, cat <file>, write <file> <text>, mount, umount, mkdir, rmdir, rm, mv, reboot, halt\n");
         else if (is(line, "ls"))     list(con, ".");
         else if (begins(line, "ls ")) list(con, line + 3);
         else if (begins(line, "cd ")) { if (sys(12, (long)(line + 3), 0, 0) < 0) say("no such folder\n"); }
@@ -75,14 +75,42 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
             if (fd < 0) say("no such file\n");
             else { while ((got = sys(3, fd, (long)buf, sizeof buf)) > 0) sys(4, con, (long)buf, got); sys(6, fd, 0, 0); }
         }
-        else if (is(line, "mount")) {                  /* the virtio disk, read-only, on /tmp */
+        else if (is(line, "mount")) {                  /* the virtio disk, read-write, on /tmp */
             volatile unsigned long args[16];
             for (int i = 0; i < 16; i++) args[i] = 0;
             args[0] = (unsigned long)"/dev/disk0";
-            long r = sys4(167, (long)"hfs", (long)"/tmp", 1, (long)args);
+            long r = sys4(167, (long)"hfs", (long)"/tmp", 0, (long)args);
             if (r < 0) { char e[] = "mount failed, error 00\n"; e[20] += -r / 10 % 10; e[21] += -r % 10; say(e); }
             else say("mounted /dev/disk0 on /tmp\n");
         }
+        else if (is(line, "umount")) {
+            if (sys(159, (long)"/tmp", 0, 0) < 0) say("umount failed (leave /tmp first: cd /)\n");
+            else say("unmounted /tmp, safe to close\n");
+        }
+        else if (begins(line, "write ")) {                 /* write <file> <text> */
+            char *path = line + 6, *text = path;
+            while (*text && *text != ' ') text++;
+            if (!*text) { say("use: write <file> <text>\n"); continue; }
+            *text++ = 0;
+            long fd = sys(5, (long)path, 0x601, 0644);     /* write, create, truncate */
+            if (fd < 0) { say("cannot open file\n"); continue; }
+            long len = 0; while (text[len]) len++;
+            int ok = sys(4, fd, (long)text, len) == len && sys(4, fd, (long)"\n", 1) == 1;
+            sys(6, fd, 0, 0);
+            sys(36, 0, 0, 0);                              /* sync */
+            say(ok ? "saved\n" : "write failed\n");
+        }
+        else if (begins(line, "mkdir ")) say(sys(136, (long)(line + 6), 0755, 0) < 0 ? "mkdir failed\n" : "ok\n");
+        else if (begins(line, "rmdir ")) say(sys(137, (long)(line + 6), 0, 0) < 0 ? "rmdir failed\n" : "ok\n");
+        else if (begins(line, "rm "))    say(sys(10, (long)(line + 3), 0, 0) < 0 ? "rm failed\n" : "ok\n");
+        else if (begins(line, "mv ")) {                    /* mv <from> <to> */
+            char *from = line + 3, *to = from;
+            while (*to && *to != ' ') to++;
+            if (!*to) { say("use: mv <from> <to>\n"); continue; }
+            *to++ = 0;
+            say(sys(128, (long)from, (long)to, 0) < 0 ? "mv failed\n" : "ok\n");
+        }
+        else if (is(line, "halt")) { sys(55, 8, 0, 0); say("halt failed\n"); }
         else if (is(line, "about"))  say("DarwinX OS: our own boot loader, XNU kernel and shell\n");
         else if (line[0] == 'e' && line[1] == 'c' && line[2] == 'h' && line[3] == 'o' && line[4] == ' ') {
             say(line + 5); say("\n");
@@ -123,6 +151,9 @@ sudo cp out/launchd out/root/sbin/launchd && sudo chmod 755 out/root/sbin/launch
 echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
 sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
+# a second setup with no RAM disk: the root file system is on the virtio disk
+cp out/disk.img out/bootdisk.img && mdel -i out/bootdisk.img ::/ramdisk
+cp out/ramdisk out/rootdisk.img
 cp /usr/share/OVMF/OVMF_VARS_4M.fd out/vars.fd
 cat > out/where.py <<'PY'
 # After 45 s, ask the virtual CPU where it is and turn addresses into kernel function names.
@@ -134,8 +165,8 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "cd /etc", "ls", "mount", "cat /tmp/hello.txt", "reboot"]
-seen = b""; asked = 0; end = time.time() + 120
+commands = ["help", "ls /", "cat /etc/motd", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
+seen = b""; asked = 0; end = time.time() + 240
 with open("out/serial.log", "wb") as log:
     while time.time() < end:
         try: chunk = ser.recv(4096)
