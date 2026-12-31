@@ -1,5 +1,5 @@
 #!/bin/bash
-# build dyld and the dynamic test program into out/ (run from the repository root)
+# build dyld, libSystem and the dynamic test program into out/ (run from the repository root)
 set -e
 mkdir -p out
 for p in dyld hello_dyn; do
@@ -9,3 +9,6 @@ for p in dyld hello_dyn; do
 done
 python3 -I userland/mkmacho.py dyld out/dyld.bin out/dyld
 python3 -I userland/mkmacho.py program out/hello_dyn.bin out/hello-dyn
+# libSystem is a real Mach-O library, linked by lld
+clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -O1 -Wall -c userland/libsystem.c -o out/libsystem.o
+lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libSystem.B.dylib -o out/libSystem.B.dylib out/libsystem.o
