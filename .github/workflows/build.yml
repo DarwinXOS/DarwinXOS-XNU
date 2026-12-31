@@ -72,6 +72,8 @@ jobs:
           compression-level: 9
       - name: Check the shell ran a program
         run: grep -a -q "Hello from a program on DarwinX" out/serial.log
+      - name: Check dyld started a dynamic program
+        run: grep -a -q "Hello from a dynamic program" out/serial.log
       - name: Check the disk was read
         run: grep -a -q "read from the virtio disk" out/serial.log
       - name: Check the file was written to the disk

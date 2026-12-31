@@ -185,6 +185,7 @@ for source, target in (("shell", "launchd"), ("hello", "hello")):
     image = header.ljust(start, b"\0") + code
     open(f"out/{target}", "wb").write(image.ljust(size, b"\0"))
 PY
+bash userland/build.sh
 # make the root disk: a small HFS+ volume laid out like macOS
 sudo modprobe hfsplus 2>/dev/null || { sudo apt-get install -y "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe hfsplus; }
 rm -f out/ramdisk; truncate -s 8M out/ramdisk
@@ -193,6 +194,8 @@ mkdir -p out/root && sudo mount -t hfsplus -o loop out/ramdisk out/root
 sudo mkdir -p out/root/{sbin,bin,dev,etc,tmp,usr/lib}
 sudo cp out/launchd out/root/sbin/launchd && sudo chmod 755 out/root/sbin/launchd
 sudo cp out/hello out/root/bin/hello && sudo chmod 755 out/root/bin/hello
+sudo cp out/dyld out/root/usr/lib/dyld && sudo cp out/hello-dyn out/root/bin/hello-dyn
+sudo chmod 755 out/root/usr/lib/dyld out/root/bin/hello-dyn
 echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
 sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
@@ -210,7 +213,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
 seen = b""; asked = 0; end = time.time() + 240
 with open("out/serial.log", "wb") as log:
     while time.time() < end:
