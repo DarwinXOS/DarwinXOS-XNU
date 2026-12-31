@@ -34,3 +34,12 @@ for f in glob.glob(d + "*.[ch]"):
     if n != s: open(f, "w", encoding='latin-1').write(n)
 # struct vnode is private to XNU: ask with the public function
 sub('hfs_search.c', 'if (vp->v_type == VDIR) {', 'if (vnode_isdir(vp)) {')
+
+# Finder info is 32 bytes over two 16-byte fields (userInfo + finderInfo). Apple's bcopy names only
+# the first, which the kernel's overflow check traps when HFS+ creates or reads an entry
+f = d + "hfs_catalog.c"
+s = open(f, encoding='latin-1').read()
+s, n = re.subn(r"bcopy\((&?(?:attrp->ca_finderinfo(?:\[0\])?|crp->userInfo)), (&?[\w>\.\-]+), 32\);",
+               r"__builtin_memcpy(\2, \1, 32);", s)
+assert n == 5, n
+open(f, "w", encoding='latin-1').write(s)
