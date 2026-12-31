@@ -32,6 +32,9 @@ top = ('#pragma clang diagnostic ignored "-Weverything"\n'
        '#define TARGET_OS_OSX 1\n#define TARGET_OS_IPHONE 0\n#define TARGET_OS_DRIVERKIT 0\n')
 for n in names:
     write(code + "/" + n, top + fix(read(src + "/" + n)))
+# our own QEMU disk driver
+write(code + "/DarwinXVirtioBlk.cpp", read(here + "/virtio/DarwinXVirtioBlk.cpp"))
+names.append("DarwinXVirtioBlk.cpp")
 with open(xnu + "/iokit/conf/files", "a") as f:
     f.write("".join("\niokit/Storage/%s\t\toptional iokitcpp" % n for n in names) + "\n")
 
@@ -52,8 +55,10 @@ def old_style(v):
     return "{ " + " ".join("'%s' = %s;" % (k, old_style(x)) for k, x in v.items()) + " }"
 
 entries = "".join('    "   %s,"\n' % old_style(d) for d in drivers.values())
+entries += "    \"   %s,\"\n" % old_style({"IOClass": "DarwinXVirtioBlk",
+    "IOProviderClass": "IOResources", "IOMatchCategory": "DarwinXVirtioBlk", "IOResourceMatch": "IOKit"})
 table = xnu + "/iokit/KernelConfigTables.cpp"
 s, n = re.subn(r'(gIOKernelConfigTables =\s*"\("\n)', lambda m: m.group(1) + entries, read(table))
 assert n == 1, "driver table not found"
 write(table, s)
-print("DARWINX IOStorageFamily added: %d files, %d drivers" % (len(names), len(drivers)))
+print("DARWINX storage added: %d files, %d drivers" % (len(names), len(drivers) + 1))

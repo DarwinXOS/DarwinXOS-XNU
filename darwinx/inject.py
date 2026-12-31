@@ -17,6 +17,6 @@ add = """    f="${WORK_DIR}/xnu/pexpert/gen/kcformat.c"
     python3 "$GITHUB_WORKSPACE/hr_pthread.py" "$GITHUB_WORKSPACE/libpthread" "${WORK_DIR}/xnu"
     python3 "$GITHUB_WORKSPACE/hr_pt_fix.py" "${WORK_DIR}/xnu/bsd/pthread"
     echo "DARWINX pthread added"
-    python3 "$GITHUB_WORKSPACE/../drivers/add_to_xnu.py" "${WORK_DIR}/xnu"
+    if [ "${STORAGE:-0}" = 1 ]; then python3 "$GITHUB_WORKSPACE/../drivers/add_to_xnu.py" "${WORK_DIR}/xnu"; fi
 """
 open(p, 'w').write(s.replace('patches() {\n', 'patches() {\n' + add, 1))

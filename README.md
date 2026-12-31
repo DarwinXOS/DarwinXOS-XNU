@@ -12,7 +12,7 @@ It downloads and installs Apple's Kernel Debug Kit (asks for sudo).
 
 ## Layout
 - `darwinx/`  DarwinX patches: test crypto stubs, platform driver, boot fixes, HFS+, pthread
-- `drivers/`  storage driver source (IOStorageFamily), compiled into the kernel
+- `drivers/`  IOStorageFamily and our virtio-blk disk driver, compiled into the kernel
 - `boot/`     UEFI loader and QEMU test
 - `build.sh`  the build
 
@@ -22,3 +22,5 @@ Set `BLACKTOP_REF` to a commit hash to pin the build script.
 **Test only:** the crypto stubs give no security and code-signing checks are skipped.
 
 If a build fails, read `errors.txt` in the run artifacts.
+
+The storage driver is off by default. Enable it with `STORAGE=1 bash build.sh`, or tick "storage" under Actions > Run workflow.

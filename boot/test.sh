@@ -201,11 +201,14 @@ for w in re.findall(r"0x([0-9a-f]{16})", ask("x/600gx $sp")):
 s.sendall(b"quit\n")
 PY
 rm -f out/mon.sock out/ser.sock out/serial.log
+truncate -s 16M out/data.img   # empty second disk for the virtio driver
 qemu-system-x86_64 -machine q35 -m 2G -cpu Penryn,vendor=GenuineIntel -display none \
   -no-reboot -no-shutdown -d int,cpu_reset -D out/qemu.log -serial unix:out/ser.sock,server=on,wait=on -monitor unix:out/mon.sock,server,nowait -net none \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,file=out/vars.fd \
-  -drive format=raw,file=out/disk.img &
+  -drive format=raw,file=out/disk.img \
+  -drive format=raw,file=out/data.img,if=none,id=data \
+  -device virtio-blk-pci,drive=data,disable-legacy=off &
 qpid=$!
 python3 out/where.py "$1" > out/where.log 2>&1 || true
 kill $qpid 2>/dev/null || true

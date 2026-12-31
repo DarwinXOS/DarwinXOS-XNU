@@ -39,14 +39,16 @@ git clone -q --depth 1 --branch libpthread-539.100.4 https://github.com/apple-os
 ( cd "$W" && python3 inject.py )
 
 cd "$B"
-GITHUB_WORKSPACE="$W" MACOS_VERSION=26.5 KERNEL_CONFIG=RELEASE ARCH_CONFIG=X86_64 MACHINE_CONFIG=NONE \
-  ./build.sh 2>&1 | tee "$OUT/build.log" || {
-    # the full log is huge, so repeat just the errors at the end
-    grep -E -A3 'error:|Undefined symbols|No such file|\*\*\* ' "$OUT/build.log" | head -n 150 > "$OUT/errors.txt" || true
-    echo "===== BUILD FAILED, first errors ====="
-    cat "$OUT/errors.txt"
-    exit 1
-  }
+echo "Building (full output goes to out-kernel/build.log, about 30 minutes)"
+if ! GITHUB_WORKSPACE="$W" MACOS_VERSION=26.5 KERNEL_CONFIG=RELEASE ARCH_CONFIG=X86_64 MACHINE_CONFIG=NONE \
+    ./build.sh > "$OUT/build.log" 2>&1; then
+  # warnings are left out so the errors stay visible
+  grep -E -A4 'error:|Undefined symbols|duplicate symbol|\*\*\* ' "$OUT/build.log" | head -n 120 > "$OUT/errors.txt" || true
+  echo "===== BUILD FAILED: errors ====="; cat "$OUT/errors.txt"
+  echo "===== last lines ====="; grep -v 'warning:' "$OUT/build.log" | tail -n 30 | cut -c1-400
+  exit 1
+fi
+grep DARWINX "$OUT/build.log" || true
 
 cd "$B/build/xnu.obj"
 find . -type f \( -name kernel -o -name 'kernel.*' \) > "$OUT/files.txt"
