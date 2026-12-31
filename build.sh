@@ -39,8 +39,8 @@ git clone -q --depth 1 --branch libpthread-539.100.4 https://github.com/apple-os
 ( cd "$W" && python3 inject.py )
 
 cd "$B"
-# when testing drivers, keep compiling after an error so one run shows all of them
-if [ "${STORAGE:-0}" = 1 ]; then export MAKEFLAGS=-k; fi
+# keep compiling after an error so one run shows all of them
+export MAKEFLAGS=-k
 echo "Building (full output goes to out-kernel/build.log, about 30 minutes)"
 if ! GITHUB_WORKSPACE="$W" MACOS_VERSION=26.5 KERNEL_CONFIG=RELEASE ARCH_CONFIG=X86_64 MACHINE_CONFIG=NONE \
     ./build.sh > "$OUT/build.log" 2>&1; then

@@ -23,6 +23,13 @@ static long sys(long n, long a, long b, long c) {
                      : "a"(0x2000000 | n), "D"(a), "S"(b), "r"(r10) : "rcx", "r11", "r8", "r9", "memory");
     return failed ? -r : r;
 }
+static long sys4(long n, long a, long b, long c, long d) {
+    long r; unsigned char failed;
+    register long r10 __asm__("r10") = d;
+    __asm__ volatile("syscall; setc %1" : "=a"(r), "=qm"(failed), "+d"(c)
+                     : "a"(0x2000000 | n), "D"(a), "S"(b), "r"(r10) : "rcx", "r11", "r8", "r9", "memory");
+    return failed ? -r : r;
+}
 static void say_to(long con, const char *s) { size_t n = 0; while (s[n]) n++; sys(4, con, (long)s, n); }
 struct entry { unsigned long ino, seek; unsigned short reclen, namlen; unsigned char type; char name[]; };
 static void list(long con, const char *path) {
@@ -59,7 +66,7 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
         while (n && (line[n - 1] == '\n' || line[n - 1] == '\r')) n--;
         line[n] = 0;
         if (!n) continue;
-        if (is(line, "help"))        say("commands: help, about, echo <text>, ls [folder], cd <folder>, cat <file>, reboot\n");
+        if (is(line, "help"))        say("commands: help, about, echo <text>, ls [folder], cd <folder>, cat <file>, mount, reboot\n");
         else if (is(line, "ls"))     list(con, ".");
         else if (begins(line, "ls ")) list(con, line + 3);
         else if (begins(line, "cd ")) { if (sys(12, (long)(line + 3), 0, 0) < 0) say("no such folder\n"); }
@@ -67,6 +74,14 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
             char buf[256]; long got, fd = sys(5, (long)(line + 4), 0, 0);
             if (fd < 0) say("no such file\n");
             else { while ((got = sys(3, fd, (long)buf, sizeof buf)) > 0) sys(4, con, (long)buf, got); sys(6, fd, 0, 0); }
+        }
+        else if (is(line, "mount")) {                  /* the virtio disk, read-only, on /tmp */
+            volatile unsigned long args[16];
+            for (int i = 0; i < 16; i++) args[i] = 0;
+            args[0] = (unsigned long)"/dev/disk0";
+            long r = sys4(167, (long)"hfs", (long)"/tmp", 1, (long)args);
+            if (r < 0) { char e[] = "mount failed, error 00\n"; e[20] += -r / 10 % 10; e[21] += -r % 10; say(e); }
+            else say("mounted /dev/disk0 on /tmp\n");
         }
         else if (is(line, "about"))  say("DarwinX OS: our own boot loader, XNU kernel and shell\n");
         else if (line[0] == 'e' && line[1] == 'c' && line[2] == 'h' && line[3] == 'o' && line[4] == ' ') {
@@ -119,7 +134,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "cd /etc", "ls", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "cd /etc", "ls", "mount", "cat /tmp/hello.txt", "reboot"]
 seen = b""; asked = 0; end = time.time() + 120
 with open("out/serial.log", "wb") as log:
     while time.time() < end:
@@ -201,7 +216,12 @@ for w in re.findall(r"0x([0-9a-f]{16})", ask("x/600gx $sp")):
 s.sendall(b"quit\n")
 PY
 rm -f out/mon.sock out/ser.sock out/serial.log
-truncate -s 16M out/data.img   # empty second disk for the virtio driver
+# second disk for the virtio driver: HFS+ with one file on it
+rm -f out/data.img; truncate -s 16M out/data.img
+mkfs.hfsplus -v Data out/data.img >/dev/null
+mkdir -p out/data && sudo mount -t hfsplus -o loop out/data.img out/data
+echo "Hello! This text was read from the virtio disk." | sudo tee out/data/hello.txt >/dev/null
+sudo umount out/data
 qemu-system-x86_64 -machine q35 -m 2G -cpu Penryn,vendor=GenuineIntel -display none \
   -no-reboot -no-shutdown -d int,cpu_reset -D out/qemu.log -serial unix:out/ser.sock,server=on,wait=on -monitor unix:out/mon.sock,server,nowait -net none \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \

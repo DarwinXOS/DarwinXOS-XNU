@@ -2,11 +2,6 @@ name: build-xnu-and-boot
 on:
   push:
   workflow_dispatch:
-    inputs:
-      storage:
-        description: Include the storage driver (in progress)
-        type: boolean
-        default: false
 permissions:
   contents: read
 jobs:
@@ -17,8 +12,6 @@ jobs:
       - uses: actions/checkout@v4
       - name: Build XNU
         run: bash build.sh
-        env:
-          STORAGE: ${{ inputs.storage && '1' || '0' }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -60,14 +53,14 @@ jobs:
           compression-level: 9
       - name: Pack our OS for Windows
         run: |
-          mkdir os && cp out/disk.img os/
+          mkdir os && cp out/disk.img out/data.img os/
           cat > os/run-os.bat <<'BAT'
           @echo off
           cd /d "%~dp0"
           set "Q=C:\Program Files\qemu"
           if not exist "%Q%\qemu-system-x86_64.exe" echo QEMU not found in %Q% & pause & exit /b 1
           echo Starting DarwinX OS. Wait 1-2 minutes for the darwinx prompt.
-          "%Q%\qemu-system-x86_64.exe" -machine q35 -m 2G -cpu Penryn,vendor=GenuineIntel -drive if=pflash,format=raw,readonly=on,file="%Q%\share\edk2-x86_64-code.fd" -drive format=raw,file=disk.img -display none -serial stdio -monitor none -net none -no-reboot
+          "%Q%\qemu-system-x86_64.exe" -machine q35 -m 2G -cpu Penryn,vendor=GenuineIntel -drive if=pflash,format=raw,readonly=on,file="%Q%\share\edk2-x86_64-code.fd" -drive format=raw,file=disk.img -display none -serial stdio -monitor none -net none -no-reboot -drive format=raw,file=data.img,if=none,id=data -device virtio-blk-pci,drive=data,disable-legacy=off
           pause
           BAT
           sed -i 's/$/\r/' os/run-os.bat
@@ -76,3 +69,5 @@ jobs:
           name: DarwinX-OS
           path: os
           compression-level: 9
+      - name: Check the disk was read
+        run: grep -a -q "read from the virtio disk" out/serial.log

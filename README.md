@@ -23,4 +23,5 @@ Set `BLACKTOP_REF` to a commit hash to pin the build script.
 
 If a build fails, read `errors.txt` in the run artifacts.
 
-The storage driver is off by default. Enable it with `STORAGE=1 bash build.sh`, or tick "storage" under Actions > Run workflow.
+
+The boot test mounts a second (virtio) disk and reads a file from it. At the shell: `mount`, then `cat /tmp/hello.txt`.
