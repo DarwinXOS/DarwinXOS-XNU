@@ -39,11 +39,13 @@ git clone -q --depth 1 --branch libpthread-539.100.4 https://github.com/apple-os
 ( cd "$W" && python3 inject.py )
 
 cd "$B"
+# when testing drivers, keep compiling after an error so one run shows all of them
+if [ "${STORAGE:-0}" = 1 ]; then export MAKEFLAGS=-k; fi
 echo "Building (full output goes to out-kernel/build.log, about 30 minutes)"
 if ! GITHUB_WORKSPACE="$W" MACOS_VERSION=26.5 KERNEL_CONFIG=RELEASE ARCH_CONFIG=X86_64 MACHINE_CONFIG=NONE \
     ./build.sh > "$OUT/build.log" 2>&1; then
   # warnings are left out so the errors stay visible
-  grep -E -A4 'error:|Undefined symbols|duplicate symbol|\*\*\* ' "$OUT/build.log" | head -n 120 > "$OUT/errors.txt" || true
+  grep -E -A4 'fatal error|: error:|Undefined symbols|duplicate symbol' "$OUT/build.log" | head -n 300 > "$OUT/errors.txt" || true
   echo "===== BUILD FAILED: errors ====="; cat "$OUT/errors.txt"
   echo "===== last lines ====="; grep -v 'warning:' "$OUT/build.log" | tail -n 30 | cut -c1-400
   exit 1

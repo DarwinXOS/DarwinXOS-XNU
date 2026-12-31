@@ -33,7 +33,6 @@
 #include <IOKit/storage/IOBlockStorageDriver.h>
 #include <IOKit/storage/IOMedia.h>
 #include <IOKit/storage/IOBlockStoragePerfControlExports.h>
-#include "IOUserBlockStorageDevice_kext.h"
 #include <kern/energy_perf.h>
 #include <kern/thread_call.h>
 #include <libkern/OSAtomic.h>
@@ -1464,13 +1463,9 @@ IOBlockStorageDriver::handleStart(IOService * provider)
     }
 
     /* Set up perfcontrol client to track IO */
-    _userBlockStorageDevice = OSDynamicCast(IOUserBlockStorageDevice, provider);
+    _userBlockStorageDevice = NULL; // DarwinX: no DriverKit bridge
 
-    if (_userBlockStorageDevice) {
-        _perfControlClient = _userBlockStorageDevice->getPerfControlClient();
-        assert(_perfControlClient != NULL);
-    }
-    else {
+    {
         _perfControlClient = IOPerfControlClient::copyClient(this, 0);
 
         if (_perfControlClient ) {
