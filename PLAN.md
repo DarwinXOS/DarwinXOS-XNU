@@ -10,7 +10,7 @@ Goal: run Mac apps on an XNU-based OS. No Mac is available, so GitHub Actions bu
 | 4a | Library chains, startup functions, chained fixups, basic C library | Passed on the kernel |
 | 4b-1 | Threads, locks, thread-local storage (`/bin/threads`) | Passed on the kernel |
 | 4b-2 | Apple's objc4 runtime (`/bin/objc-test`) | Passed on the kernel |
-| 4c-1 | A Mac-built `hello-objc` runs, with small CoreFoundation and Foundation of our own | To be tested |
+| 4c-1 | A Mac-built `hello-objc` runs, with small CoreFoundation and Foundation of our own | Passed on the kernel |
 | 4c-2 | Real CoreFoundation (C code from swift-corelibs-foundation) | Next |
 | 4c-3 | Foundation classes, starting from darling-foundation | |
 | 5 | Screen driver, window server, AppKit (see the darwinxos-cocotron fork) | |

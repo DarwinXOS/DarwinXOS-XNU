@@ -89,6 +89,7 @@ jobs:
       - name: Check a Mac-built Objective-C program ran
         run: |
           grep -a -q "foundation: all tests passed" out/serial.log
+          grep -a -q "100% café" out/serial.log   # the console keeps UTF-8
           grep -a -q "hello-objc: Hello from Foundation" out/serial.log
       - name: Check the disk was read
         run: grep -a -q "read from the virtio disk" out/serial.log

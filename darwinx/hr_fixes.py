@@ -25,3 +25,5 @@ change("bsd/miscfs/mockfs/mockfs_fsnode.c", "(mockfs_mnt->mockfs_memdev_base << 
        "(0xffffff8000000000ULL | (uint32_t)(mockfs_mnt->mockfs_memdev_base << PAGE_SHIFT))")
 # 7) TEST ONLY: the security kext (AMFI) is missing, so no program has any entitlement
 change("iokit/bsddev/IOKitBSDInit.cpp", "if (proc == NULL) {", "if (proc == NULL || amfi == NULL) {", times=5)
+# 8) the console cut every byte to 7 bits, which breaks UTF-8 text such as "café"
+change("bsd/dev/i386/km.c", "*cp = *cp & 0x7f;", "/* DARWINX: keep all eight bits */")
