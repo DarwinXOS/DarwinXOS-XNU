@@ -1,5 +1,5 @@
 /* DarwinX libSystem: our own small start, not Apple's. Add functions as programs need them.
- * No floating point in printf, no threads, no errno yet. */
+ * No floating point in printf, no errno yet. Threads are in pthread.c. */
 #include "sys.h"
 typedef unsigned long size_t;
 typedef __builtin_va_list va_list;
@@ -84,13 +84,20 @@ int atoi(const char *s) {
 /* ---- malloc: a first-fit free list over mmap'ed blocks ---- */
 struct chunk { size_t size; struct chunk *next; };              /* 16 bytes, then the data */
 static struct chunk *free_list;
-void free(void *p) {
-    if (!p) return;
+static int heap_lock;
+extern void os_unfair_lock_lock(int *), os_unfair_lock_unlock(int *);
+static void release(void *p) {                                  /* the lock is held */
     struct chunk *c = (struct chunk *)p - 1;
     c->next = free_list;
     free_list = c;
 }
-void *malloc(size_t n) {
+void free(void *p) {
+    if (!p) return;
+    os_unfair_lock_lock(&heap_lock);
+    release(p);
+    os_unfair_lock_unlock(&heap_lock);
+}
+static void *allocate(size_t n) {                               /* the lock is held */
     if (n > 1UL << 40) return 0;
     n = n ? (n + 15) & ~15UL : 16;
     for (;;) {
@@ -111,8 +118,14 @@ void *malloc(size_t n) {
         if (m == -1) return 0;
         struct chunk *c = (struct chunk *)m;
         c->size = block - 16;
-        free(c + 1);
+        release(c + 1);
     }
+}
+void *malloc(size_t n) {
+    os_unfair_lock_lock(&heap_lock);
+    void *p = allocate(n);
+    os_unfair_lock_unlock(&heap_lock);
+    return p;
 }
 void *calloc(size_t a, size_t b) {
     size_t n;

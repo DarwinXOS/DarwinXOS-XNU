@@ -1,7 +1,7 @@
 /* DarwinX dyld: loads the libraries a program asks for, connects the symbols, calls main.
  * The kernel enters here with: sp[0] = the program's mach_header, sp[1] = argc, sp[2..] = argv
  * Handles classic and chained fixups, libraries that need libraries, and startup functions.
- * Not supported yet: thread-local variables, the shared cache, dlopen.
+ * __thread variables are set up here and served by libSystem. Not supported yet: the shared cache, dlopen.
  * No global variables: dyld is one read-only segment. */
 #include "sys.h"
 typedef unsigned char u8;
@@ -278,6 +278,30 @@ static void load_dependencies(struct image *im, struct image *lib, int *libs) {
 
 typedef void (*initializer)(int, char **, char **);
 
+/* tell libSystem where an image's __thread variables and their starting values are */
+static void thread_locals(struct image *im, struct image *lib, int libs) {
+    u64 records = 0, count = 0, start = -1UL, initial_end = 0, end = 0;
+    const u8 *c = im->header + 32;
+    for (u32 n = ((const u32 *)im->header)[4]; n; n--, c = next_command(c)) {
+        if (*(const u32 *)c != 0x19) continue;
+        u32 sections = *(const u32 *)(c + 64);
+        for (const u8 *s = c + 72; sections; sections--, s += 80) {
+            u64 addr = *(const u64 *)(s + 32) + im->slide, size = *(const u64 *)(s + 40);
+            u32 type = *(const u32 *)(s + 64) & 0xff;
+            if (type == 0x13) records = addr, count = size / 24;   /* variables */
+            if (type == 0x11 || type == 0x12) {                    /* starting values, zeros */
+                if (addr < start) start = addr;
+                if (addr + size > end) end = addr + size;
+                if (type == 0x11 && addr + size > initial_end) initial_end = addr + size;
+            }
+        }
+    }
+    if (!count) return;
+    void (*setup)(u64, u64, u64, u64, u64) =
+        (void (*)(u64, u64, u64, u64, u64))lookup(lib, libs, "__tlv_setup", 0);
+    setup(records, count, start, initial_end ? initial_end - start : 0, end - start);
+}
+
 /* run the startup functions of an image, after those of the libraries it needs */
 static void initialize(struct image *im, struct image *lib, int libs, int argc, char **argv) {
     if (im->initialized) return;
@@ -335,6 +359,8 @@ void dyld_main(u64 *sp) {
 
     for (int i = 0; i < libs; i++) fix(&lib[i], lib, libs);
     fix(&program, lib, libs);
+    for (int i = 0; i < libs; i++) thread_locals(&lib[i], lib, libs);
+    thread_locals(&program, lib, libs);
     initialize(&program, lib, libs, argc, argv);
 
     int (*start)(int, char **, char **) = (int (*)(int, char **, char **))(header + entry);

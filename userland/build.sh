@@ -11,7 +11,8 @@ python3 -I userland/mkmacho.py dyld out/dyld.bin out/dyld
 python3 -I userland/mkmacho.py program out/hello_dyn.bin out/hello-dyn
 # libSystem and the test programs are real Mach-O files, linked by lld
 clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -O1 -Wall -c userland/libsystem.c -o out/libsystem.o
-lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libSystem.B.dylib -o out/libSystem.B.dylib out/libsystem.o
+clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -O1 -Wall -c userland/pthread.c -o out/pthread.o
+lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libSystem.B.dylib -o out/libSystem.B.dylib out/libsystem.o out/pthread.o
 
 CC="clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -O1 -Wall"
 LD="lld -flavor darwin -arch x86_64"
@@ -22,3 +23,5 @@ $LD $OLD -dylib -install_name /usr/lib/libgreet.dylib -o out/libgreet.dylib out/
 # the same program twice: classic fixups (old Macs) and chained fixups (newer Macs)
 $LD $OLD -o out/demo out/demo.o out/libgreet.dylib out/libSystem.B.dylib
 $LD -platform_version macos 12.0 12.0 -fixup_chains -o out/demo-chained out/demo.o out/libgreet.dylib out/libSystem.B.dylib
+$CC -c userland/tests/threads.c -o out/threads.o
+$LD $OLD -o out/threads out/threads.o out/libSystem.B.dylib

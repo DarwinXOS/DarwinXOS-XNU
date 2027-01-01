@@ -200,8 +200,8 @@ sudo cp out/libSystem.B.dylib out/root/usr/lib/libSystem.B.dylib
 sudo cp userland/tests/hello-c out/root/bin/hello-c          # built by clang on a Mac
 sudo chmod 755 out/root/usr/lib/libSystem.B.dylib out/root/bin/hello-c
 sudo cp out/libgreet.dylib out/root/usr/lib/libgreet.dylib
-sudo cp out/demo out/demo-chained out/root/bin/
-sudo chmod 755 out/root/usr/lib/libgreet.dylib out/root/bin/demo out/root/bin/demo-chained
+sudo cp out/demo out/demo-chained out/threads out/root/bin/
+sudo chmod 755 out/root/usr/lib/libgreet.dylib out/root/bin/demo out/root/bin/demo-chained out/root/bin/threads
 echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
 sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
@@ -219,7 +219,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "run /bin/threads", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
 seen = b""; asked = 0; end = time.time() + 240
 with open("out/serial.log", "wb") as log:
     while time.time() < end:
