@@ -10,9 +10,14 @@ done
 python3 -I userland/mkmacho.py dyld out/dyld.bin out/dyld
 python3 -I userland/mkmacho.py program out/hello_dyn.bin out/hello-dyn
 # libSystem and the test programs are real Mach-O files, linked by lld
-clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -O1 -Wall -c userland/libsystem.c -o out/libsystem.o
-clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -O1 -Wall -c userland/pthread.c -o out/pthread.o
-lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libSystem.B.dylib -o out/libSystem.B.dylib out/libsystem.o out/pthread.o
+for p in libsystem libsystem_more pthread dyld_api; do
+  clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -fblocks -O1 -Wall $EXTRA -c userland/$p.c -o out/$p.o
+done
+bash userland/objc/build.sh                     # Apple's Objective-C and Blocks runtimes
+lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libSystem.B.dylib \
+  -o out/libSystem.B.dylib out/libsystem.o out/libsystem_more.o out/pthread.o out/dyld_api.o out/objc/blocks/*.o
+lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libobjc.A.dylib \
+  -o out/libobjc.A.dylib out/objc/obj/*.o out/libSystem.B.dylib
 
 CC="clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -O1 -Wall"
 LD="lld -flavor darwin -arch x86_64"
@@ -25,3 +30,6 @@ $LD $OLD -o out/demo out/demo.o out/libgreet.dylib out/libSystem.B.dylib
 $LD -platform_version macos 12.0 12.0 -fixup_chains -o out/demo-chained out/demo.o out/libgreet.dylib out/libSystem.B.dylib
 $CC -c userland/tests/threads.c -o out/threads.o
 $LD $OLD -o out/threads out/threads.o out/libSystem.B.dylib
+# an Objective-C program
+$CC -Wno-objc-root-class -fobjc-arc -fblocks -fobjc-runtime=macosx-10.15 -Iout/objc/include -c userland/tests/objc.m -o out/objc-test.o
+$LD $OLD -o out/objc-test out/objc-test.o out/libobjc.A.dylib out/libSystem.B.dylib

@@ -97,6 +97,9 @@ void free(void *p) {
     release(p);
     os_unfair_lock_unlock(&heap_lock);
 }
+/* the blocks we got from the kernel, so malloc_size can tell our pointers from others */
+static struct { char *start; size_t size; } arena[512];
+static int arenas;
 static void *allocate(size_t n) {                               /* the lock is held */
     if (n > 1UL << 40) return 0;
     n = n ? (n + 15) & ~15UL : 16;
@@ -115,7 +118,9 @@ static void *allocate(size_t n) {                               /* the lock is h
         }
         size_t block = (n + 16 + 0xfffff) & ~0xfffffUL;         /* whole megabytes */
         long m = sys6(SYS_MMAP, 0, block, 3, MAP_PRIVATE_ | MAP_ANON_, -1, 0);
-        if (m == -1) return 0;
+        if (m == -1 || arenas == 512) return 0;
+        arena[arenas].start = (char *)m;
+        arena[arenas++].size = block;
         struct chunk *c = (struct chunk *)m;
         c->size = block - 16;
         release(c + 1);
@@ -142,6 +147,39 @@ void *realloc(void *p, size_t n) {
     if (q) { memcpy(q, p, old); free(p); }
     return q;
 }
+size_t malloc_size(const void *p) {
+    for (int i = 0; i < arenas; i++)
+        if ((size_t)((const char *)p - arena[i].start) < arena[i].size)
+            return (size_t)p & 15 ? 0 : ((const struct chunk *)p - 1)->size;
+    return 0;
+}
+void *aligned_malloc(size_t align, size_t n) {
+    if (align <= 16) return malloc(n);
+    char *p = malloc(n + align + 32);
+    if (!p) return 0;
+    char *q = (char *)(((size_t)p + 32 + align - 1) & ~(align - 1));
+    os_unfair_lock_lock(&heap_lock);
+    struct chunk *front = (struct chunk *)p - 1, *c = (struct chunk *)q - 1;
+    c->size = front->size - (q - p);
+    front->size = q - p - 16;
+    release(p);                                                 /* give back the part before */
+    os_unfair_lock_unlock(&heap_lock);
+    return q;
+}
+int posix_memalign(void **out, size_t align, size_t n) {
+    void *p = aligned_malloc(align, n);
+    if (!p) return 12;
+    *out = p;
+    return 0;
+}
+void *reallocf(void *p, size_t n) {
+    void *q = realloc(p, n);
+    if (!q) free(p);
+    return q;
+}
+static struct { void *reserved; } default_zone;
+void *malloc_default_zone(void) { return &default_zone; }
+
 char *strdup(const char *s) {
     char *d = malloc(strlen(s) + 1);
     return d ? strcpy(d, s) : 0;

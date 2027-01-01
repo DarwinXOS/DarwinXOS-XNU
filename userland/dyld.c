@@ -29,7 +29,7 @@ struct image {
     const u8 *linkedit;                 /* add a file offset to this to get the address */
     const u32 *info, *symtab, *chains;  /* LC_DYLD_INFO, LC_SYMTAB, LC_DYLD_CHAINED_FIXUPS */
     const char *path;
-    int initialized;
+    int initialized, listed;
 };
 
 static void stop(const char *why, const char *what) {
@@ -302,6 +302,9 @@ static void thread_locals(struct image *im, struct image *lib, int libs) {
     setup(records, count, start, initial_end ? initial_end - start : 0, end - start);
 }
 
+/* the address of a library's symbol, or 0 */
+static u64 find_in(struct image *im, const char *name) { return lookup(im, 1, name, 1); }
+
 /* run the startup functions of an image, after those of the libraries it needs */
 static void initialize(struct image *im, struct image *lib, int libs, int argc, char **argv) {
     if (im->initialized) return;
@@ -312,6 +315,16 @@ static void initialize(struct image *im, struct image *lib, int libs, int argc, 
         const char *path = (const char *)c + ((const u32 *)c)[2];
         for (int i = 0; i < libs; i++)
             if (same(lib[i].path, path)) initialize(&lib[i], lib, libs, argc, argv);
+    }
+    /* libobjc starts itself: _objc_init runs its own constructors, so they must not run twice */
+    void (*objc_init)(void) = (void (*)(void))find_in(im, "__objc_init");
+    if (objc_init) {
+        objc_init();
+        void (*loads)(void) = (void (*)(void))lookup(lib, libs, "__dyld_objc_run_loads", 1);
+        if (loads) loads();
+        void (*blocks)(void) = (void (*)(void))find_in(im, "__objc_setup_blocks");
+        if (blocks) blocks();
+        return;
     }
     c = im->header + 32;
     for (u32 n = ((const u32 *)im->header)[4]; n; n--, c = next_command(c)) {
@@ -328,6 +341,21 @@ static void initialize(struct image *im, struct image *lib, int libs, int argc, 
                     ((initializer)(im->header + ((const u32 *)addr)[i]))(argc, argv, argv + argc + 1);
         }
     }
+}
+
+/* add a library to the list after the libraries it needs */
+static void order(struct image *im, struct image *lib, int libs, const u8 **headers, const char **paths, u32 *count) {
+    if (im->listed) return;
+    im->listed = 1;
+    const u8 *c = im->header + 32;
+    for (u32 n = ((const u32 *)im->header)[4]; n; n--, c = next_command(c)) {
+        if (!is_dependency(*(const u32 *)c)) continue;
+        const char *path = (const char *)c + ((const u32 *)c)[2];
+        for (int i = 0; i < libs; i++)
+            if (same(lib[i].path, path)) order(&lib[i], lib, libs, headers, paths, count);
+    }
+    headers[*count] = im->header;
+    paths[(*count)++] = im->path;
 }
 
 static void fix(struct image *im, struct image *lib, int libs) {
@@ -361,6 +389,19 @@ void dyld_main(u64 *sp) {
     fix(&program, lib, libs);
     for (int i = 0; i < libs; i++) thread_locals(&lib[i], lib, libs);
     thread_locals(&program, lib, libs);
+    /* tell libSystem what is loaded, dependencies first and the program last */
+    void (*note)(const u8 **, const char **, u32) =
+        (void (*)(const u8 **, const char **, u32))lookup(lib, libs, "__dyld_register_images", 1);
+    if (note) {
+        const u8 *headers[MAX_LIBRARIES + 1];
+        const char *paths[MAX_LIBRARIES + 1];
+        u32 count = 0;
+        for (int i = 0; i < libs; i++) lib[i].listed = 0;
+        for (int i = 0; i < libs; i++) order(&lib[i], lib, libs, headers, paths, &count);
+        headers[count] = header;
+        paths[count++] = argc ? argv[0] : "";
+        note(headers, paths, count);
+    }
     initialize(&program, lib, libs, argc, argv);
 
     int (*start)(int, char **, char **) = (int (*)(int, char **, char **))(header + entry);

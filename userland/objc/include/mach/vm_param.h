@@ -1,0 +1,9 @@
+#pragma once
+#define PAGE_SIZE 4096
+#define PAGE_MASK (PAGE_SIZE - 1)
+#define PAGE_MIN_SIZE 4096
+#define PAGE_MAX_SIZE 4096
+#define PAGE_MAX_SHIFT 12
+#define PAGE_SHIFT 12
+#define MACH_VM_MAX_ADDRESS 0x00007ffffffff000ULL
+#define PAGE_MIN_SHIFT 12

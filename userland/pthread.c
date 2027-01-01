@@ -49,6 +49,38 @@ int pthread_key_create(unsigned long *key, void (*d)(void *)) {
     *key = k;
     return 0;
 }
+int pthread_key_init_np(int key, void (*d)(void *)) {          /* a fixed system key */
+    if (key < 0 || key >= FIRST_DYNAMIC_KEY) return 22;
+    destructor[key] = d;
+    return 0;
+}
+int pthread_is_threaded_np(void) { return 1; }
+int pthread_mach_thread_np(pthread_t t) { return t->port; }
+int pthread_setname_np(const char *name) { (void)name; return 0; }
+int pthread_getname_np(pthread_t t, char *name, size_t n) { (void)t; if (n) *name = 0; return 0; }
+int os_unfair_lock_trylock(int *l) { return !__atomic_exchange_n(l, 1, __ATOMIC_ACQUIRE); }
+
+/* a lock its owner may take again */
+typedef struct { int lock; unsigned count; pthread_t owner; } recursive_lock_t;
+int os_unfair_recursive_lock_trylock(recursive_lock_t *l) {
+    if (l->owner == pthread_self()) { l->count++; return 1; }
+    if (__atomic_exchange_n(&l->lock, 1, __ATOMIC_ACQUIRE)) return 0;
+    l->owner = pthread_self();
+    return 1;
+}
+void os_unfair_recursive_lock_lock(recursive_lock_t *l) { while (!os_unfair_recursive_lock_trylock(l)) yield(); }
+void os_unfair_recursive_lock_unlock(recursive_lock_t *l) {
+    if (l->count) { l->count--; return; }
+    l->owner = 0;
+    __atomic_store_n(&l->lock, 0, __ATOMIC_RELEASE);
+}
+int os_unfair_recursive_lock_tryunlock4objc(recursive_lock_t *l) {
+    if (l->owner != pthread_self()) return 0;
+    os_unfair_recursive_lock_unlock(l);
+    return 1;
+}
+void os_unfair_recursive_lock_unlock_forked_child(recursive_lock_t *l) { os_unfair_recursive_lock_unlock(l); }
+
 int pthread_setspecific(unsigned long key, const void *value) {
     if (key >= SLOTS) return 22;                                            /* EINVAL */
     pthread_self()->tsd[key] = (void *)value;
