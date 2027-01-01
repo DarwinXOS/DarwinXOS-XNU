@@ -149,3 +149,10 @@ const char *dispatch_queue_get_label(void *queue) { (void)queue; return ""; }
 
 /* programs with cleanup code refer to this; it runs only while an exception travels up, which cannot happen yet */
 void _Unwind_Resume(void *exception) { (void)exception; printf("exceptions are not supported yet\n"); exit(134); }
+
+/* the program's name, taken from the path it was started with */
+__attribute__((constructor)) static void set_name(int argc, char **argv) {
+    if (argc < 1) return;
+    __progname = argv[0];
+    for (char *p = argv[0]; *p; p++) if (*p == '/') __progname = p + 1;
+}

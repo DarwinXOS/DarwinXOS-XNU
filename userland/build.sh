@@ -33,3 +33,13 @@ $LD $OLD -o out/threads out/threads.o out/libSystem.B.dylib
 # an Objective-C program
 $CC -Wno-objc-root-class -fobjc-arc -fblocks -fobjc-runtime=macosx-10.15 -Iout/objc/include -c userland/tests/objc.m -o out/objc-test.o
 $LD $OLD -o out/objc-test out/objc-test.o out/libobjc.A.dylib out/libSystem.B.dylib
+# CoreFoundation and Foundation: small ones of our own for now
+F=/System/Library/Frameworks
+$CC -Iout/objc/include -c userland/frameworks/CoreFoundation.c -o out/cf.o
+$CC -Iout/objc/include -c userland/frameworks/Foundation.c -o out/foundation.o
+$LD $OLD -dylib -install_name $F/CoreFoundation.framework/Versions/A/CoreFoundation -o out/CoreFoundation \
+  out/cf.o out/libobjc.A.dylib out/libSystem.B.dylib
+$LD $OLD -dylib -install_name $F/Foundation.framework/Versions/C/Foundation -o out/Foundation \
+  out/foundation.o out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib
+$CC -fobjc-arc -fobjc-runtime=macosx-10.15 -Iout/objc/include -c userland/tests/foundation.m -o out/foundation-test.o
+$LD $OLD -o out/foundation-test out/foundation-test.o out/Foundation out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib

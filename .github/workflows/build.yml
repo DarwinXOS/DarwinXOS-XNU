@@ -86,6 +86,10 @@ jobs:
       - name: Check Objective-C works
         run: |
           grep -a -q "objc: all tests passed" out/serial.log
+      - name: Check a Mac-built Objective-C program ran
+        run: |
+          grep -a -q "foundation: all tests passed" out/serial.log
+          grep -a -q "hello-objc: Hello from Foundation" out/serial.log
       - name: Check the disk was read
         run: grep -a -q "read from the virtio disk" out/serial.log
       - name: Check the file was written to the disk

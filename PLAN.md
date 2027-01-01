@@ -9,8 +9,10 @@ Goal: run Mac apps on an XNU-based OS. No Mac is available, so GitHub Actions bu
 | 3 | A Mac-built `hello-c` runs unchanged | Passed on the kernel |
 | 4a | Library chains, startup functions, chained fixups, basic C library | Passed on the kernel |
 | 4b-1 | Threads, locks, thread-local storage (`/bin/threads`) | Passed on the kernel |
-| 4b-2 | Apple's objc4 runtime (`/bin/objc-test`) | To be tested |
-| 4c | CoreFoundation and Foundation, so a Mac-built `hello-objc` runs | Next |
+| 4b-2 | Apple's objc4 runtime (`/bin/objc-test`) | Passed on the kernel |
+| 4c-1 | A Mac-built `hello-objc` runs, with small CoreFoundation and Foundation of our own | To be tested |
+| 4c-2 | Real CoreFoundation (C code from swift-corelibs-foundation) | Next |
+| 4c-3 | Foundation classes, starting from darling-foundation | |
 | 5 | Screen driver, window server, AppKit (see the darwinxos-cocotron fork) | |
 
 ## Notes
@@ -18,7 +20,7 @@ Goal: run Mac apps on an XNU-based OS. No Mac is available, so GitHub Actions bu
 - `libobjc.A.dylib` is built from Apple's objc4-951.7, and the Blocks runtime from libclosure-96
   (APSL licence). `userland/objc/build.sh` downloads them; `userland/objc/include/` stands in for the macOS SDK.
 - Objective-C limits: `@throw` stops the program, `imp_implementationWithBlock` does not work,
-  old method caches are never freed, and there is no Foundation yet.
+  old method caches are never freed, and Foundation has only `NSLog` and constant strings.
 - Limits: no floating point in `printf`, no condition variables, a single shared errno, no dlopen.
   Locks and `pthread_join` wait in a loop.
 - Do not copy binaries out of macOS. Build from open sources.

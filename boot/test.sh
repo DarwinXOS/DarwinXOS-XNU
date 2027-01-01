@@ -205,6 +205,13 @@ sudo chmod 755 out/root/usr/lib/libgreet.dylib out/root/bin/demo out/root/bin/de
 sudo cp out/libobjc.A.dylib out/root/usr/lib/libobjc.A.dylib
 sudo cp out/objc-test out/root/bin/objc-test
 sudo chmod 755 out/root/usr/lib/libobjc.A.dylib out/root/bin/objc-test
+CF=out/root/System/Library/Frameworks/CoreFoundation.framework/Versions/A
+FN=out/root/System/Library/Frameworks/Foundation.framework/Versions/C
+sudo mkdir -p $CF $FN
+sudo cp out/CoreFoundation $CF/ && sudo cp out/Foundation $FN/
+sudo cp out/foundation-test out/root/bin/
+sudo cp userland/tests/hello-objc out/root/bin/hello-objc      # built by clang on a Mac
+sudo chmod 755 $CF/CoreFoundation $FN/Foundation out/root/bin/foundation-test out/root/bin/hello-objc
 echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
 sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
@@ -222,7 +229,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "run /bin/threads", "run /bin/objc-test", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "run /bin/threads", "run /bin/objc-test", "run /bin/foundation-test", "run /bin/hello-objc", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
 seen = b""; asked = 0; end = time.time() + 360
 with open("out/serial.log", "wb") as log:
     while time.time() < end:
