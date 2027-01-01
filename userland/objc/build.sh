@@ -43,7 +43,7 @@ cp "$D/llvm/libunwind/include/libunwind.h" "$D/llvm/libunwind/include/__libunwin
 FLAGS="-target x86_64-apple-macos10.15 -ffreestanding -nostdinc -isystem $I -isystem $(clang -print-resource-dir)/include \
   -idirafter $D/dyld/include -fblocks -fno-stack-protector -fno-builtin -O2 -DNDEBUG=1 -w"
 CXX="clang -x objective-c++ -std=gnu++2a -nostdinc++ -isystem $D/llvm/libcxx/include $FLAGS -I$W/src -I$W/src/Threading \
-  -fno-rtti -fexceptions -fobjc-runtime=macosx -fdollars-in-identifiers -DOS_OBJECT_USE_OBJC=0"
+  -fno-sized-deallocation -fno-rtti -fexceptions -fobjc-runtime=macosx -fdollars-in-identifiers -DOS_OBJECT_USE_OBJC=0"
 
 for f in "$W"/src/*.mm; do n=$(basename "${f%.*}"); $CXX -c "$f" -o "$W/obj/$n.o"; done
 clang -x objective-c $FLAGS -fobjc-runtime=macosx -I"$W/src" -c "$W/src/objc-magicsel.m" -o "$W/obj/objc-magicsel.o"
