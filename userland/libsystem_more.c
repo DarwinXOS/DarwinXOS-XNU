@@ -123,13 +123,6 @@ int task_threads(unsigned task, unsigned **list, unsigned *count) {
 }
 int thread_get_state(void) { return 5; }
 
-int open(const char *path, int flags, ...) { (void)path, (void)flags; error_number = 2; return -1; }
-int close(int fd) { (void)fd; return 0; }
-long pread(int fd, void *p, size_t n, long at) { (void)fd, (void)p, (void)n, (void)at; return -1; }
-int fstat(int fd, void *s) { (void)fd, (void)s; return -1; }
-int lstat(const char *p, void *s) { (void)p, (void)s; return -1; }
-int ftruncate(int fd, long n) { (void)fd, (void)n; return -1; }
-int fsync(int fd) { (void)fd; return 0; }
 int fileno(int *stream) { return *stream; }
 int getpid(void) { return 1; }
 unsigned geteuid(void) { return 0; }

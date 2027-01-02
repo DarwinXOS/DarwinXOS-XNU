@@ -14,7 +14,7 @@ void _exit(int code) {
 }
 void exit(int code) { _exit(code); }
 void abort(void) { _exit(134); }
-long write(int fd, const void *buf, size_t n) { return sys3(SYS_WRITE, fd, (long)buf, n); }
+long write(int fd, const void *buf, size_t n);                  /* in libsystem_files.c */
 
 /* ---- memory and strings ---- */
 void *memcpy(void *d, const void *s, size_t n) {

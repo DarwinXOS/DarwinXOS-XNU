@@ -280,3 +280,33 @@ __attribute__((constructor)) static void start_threads(void) {
         puts("libSystem: thread registration failed");
 #endif
 }
+
+/* ---- condition variables: a counter that waiters watch, giving up the processor meanwhile.
+ * Every signal wakes all waiters, which programs must expect anyway ---- */
+typedef struct { long signature; unsigned changes; char rest[36]; } condition;     /* 48 bytes, as on macOS */
+int pthread_cond_init(condition *c, const void *attributes) { (void)attributes; c->signature = 0x3CB0B1BB; c->changes = 0; return 0; }
+int pthread_cond_destroy(condition *c) { (void)c; return 0; }
+int pthread_cond_broadcast(condition *c) { __atomic_add_fetch(&c->changes, 1, __ATOMIC_RELEASE); return 0; }
+int pthread_cond_signal(condition *c) { return pthread_cond_broadcast(c); }
+int pthread_cond_wait(condition *c, mutex_t *mutex) {
+    unsigned seen = __atomic_load_n(&c->changes, __ATOMIC_ACQUIRE);
+    pthread_mutex_unlock(mutex);
+    while (__atomic_load_n(&c->changes, __ATOMIC_ACQUIRE) == seen) yield();
+    pthread_mutex_lock(mutex);
+    return 0;
+}
+/* the time is counted in processor ticks, taken as nanoseconds (as mach_absolute_time does) */
+int pthread_cond_timedwait_relative_np(condition *c, mutex_t *mutex, const long *wait) {
+    unsigned seen = __atomic_load_n(&c->changes, __ATOMIC_ACQUIRE);
+    unsigned long long end = __builtin_ia32_rdtsc() + wait[0] * 1000000000ULL + wait[1];
+    int result = 0;
+    pthread_mutex_unlock(mutex);
+    while (__atomic_load_n(&c->changes, __ATOMIC_ACQUIRE) == seen) {
+        if (__builtin_ia32_rdtsc() >= end) { result = 60 /* ETIMEDOUT */; break; }
+        yield();
+    }
+    pthread_mutex_lock(mutex);
+    return result;
+}
+int pthread_condattr_init(void *a) { (void)a; return 0; }
+int pthread_condattr_destroy(void *a) { (void)a; return 0; }

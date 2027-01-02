@@ -252,3 +252,10 @@ size_t strftime(char *out, size_t size, const char *format, const struct tm *t) 
     out[n] = 0;
     return n;
 }
+
+/* ---- the standard folders (Library, Documents...): there are none yet ---- */
+unsigned NSStartSearchPathEnumeration(unsigned folder, unsigned domains) { (void)folder, (void)domains; return 0; }
+unsigned NSGetNextSearchPathEnumeration(unsigned state, char *path) { (void)state, (void)path; return 0; }
+
+int flsl(long v) { return v ? 64 - __builtin_clzl(v) : 0; }
+int fls(int v) { return v ? 32 - __builtin_clz(v) : 0; }
