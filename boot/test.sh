@@ -62,12 +62,24 @@ static long sys_fork(long *is_child) {
     *is_child = d;
     return failed ? -r : r;
 }
+/* XNU starts with a disk read-only. When the root is a real disk (not the RAM disk), switch it to writable */
+static void writable_root(long con) {
+    char info[2168];                                       /* struct statfs64 */
+    volatile unsigned long args[16];
+    if (sys(345, (long)"/", (long)info, 0) < 0 || !begins(info + 1112, "/dev/disk")) return;
+    for (int i = 0; i < 16; i++) args[i] = ~0UL;           /* "keep the current setting" */
+    args[0] = (unsigned long)(info + 1112);                /* the device */
+    long r = sys4(167, (long)"hfs", (long)"/", 0x10000 /* MNT_UPDATE */, (long)args);
+    if (r < 0) { char e[] = "cannot make the disk writable, error 00\n"; e[37] += -r / 10 % 10; e[38] += -r % 10; say_to(con, e); }
+    else say_to(con, "the startup disk is writable\n");
+}
 static void run(long con, const char *path) {
     long child, pid = sys_fork(&child);
     if (child) {
         for (long fd = 0; fd < 3; fd++) if (fd != con) sys(90, con, fd, 0);   /* dup2 */
         const char *argv[] = { path, 0 };
-        const char *envp[] = { 0 };
+        const char *envp[] = { "HOME=/Users/darwinx", "USER=darwinx", "LOGNAME=darwinx", "TMPDIR=/tmp",
+                               "PATH=/usr/bin:/bin:/usr/sbin:/sbin", 0 };
         long r = sys(59, (long)path, (long)argv, (long)envp);                  /* execve */
         char e[] = "exec failed, error 00\n"; e[19] += -r / 10 % 10; e[20] += -r % 10;
         say_to(con, e);
@@ -87,7 +99,8 @@ __attribute__((section(".text.start"), force_align_arg_pointer, noreturn)) void 
     char line[128];
 #define say(s) say_to(con, s)
     long con = sys(5, (long)"/dev/console", 2, 0);              /* open, read+write */
-    say("\n*** Hello from DarwinX OS userland! ***\nType 'help' for commands.\n\n");
+    say("\n*** Hello from DarwinX OS userland! ***\ntype 'help' for commands.\n\n");
+    writable_root(con);
     for (;;) {
         say("darwinx> ");
         long n = sys(3, con, (long)line, sizeof line - 1);  /* read one line */
@@ -193,6 +206,12 @@ mkfs.hfsplus -v DarwinX out/ramdisk >/dev/null
 mkdir -p out/root && sudo mount -t hfsplus -o loop out/ramdisk out/root
 sudo mkdir -p out/root/{sbin,bin,dev,etc,tmp,usr/lib}
 sudo cp out/launchd out/root/sbin/launchd && sudo chmod 755 out/root/sbin/launchd
+# the folders a Mac has, with one user
+sudo mkdir -p out/root/Applications out/root/Library out/root/System/Library out/root/private
+for f in Desktop Documents Downloads Movies Music Pictures Public Library/Preferences "Library/Application Support" Library/Caches; do
+  sudo mkdir -p "out/root/Users/darwinx/$f"
+done
+sudo cp out/home-test out/root/bin/ && sudo chmod 755 out/root/bin/home-test
 sudo cp out/hello out/root/bin/hello && sudo chmod 755 out/root/bin/hello
 sudo cp out/dyld out/root/usr/lib/dyld && sudo cp out/hello-dyn out/root/bin/hello-dyn
 sudo chmod 755 out/root/usr/lib/dyld out/root/bin/hello-dyn
@@ -215,11 +234,16 @@ sudo cp out/cf-test out/root/bin/ && sudo chmod 755 out/root/bin/cf-test
 sudo cp out/files-test out/root/bin/ && sudo chmod 755 out/root/bin/files-test
 sudo chmod 755 $CF/CoreFoundation $FN/Foundation out/root/bin/foundation-test out/root/bin/hello-objc
 echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
+# the same files on a bigger disk, for starting from disk: there is room to save things
+rm -f out/rootdisk.img; truncate -s 256M out/rootdisk.img
+mkfs.hfsplus -v DarwinX out/rootdisk.img >/dev/null
+mkdir -p out/rootdisk && sudo mount -t hfsplus -o loop out/rootdisk.img out/rootdisk
+sudo cp -a out/root/. out/rootdisk/
+sudo umount out/rootdisk
 sudo umount out/root
 mcopy -i out/disk.img out/ramdisk ::/ramdisk
 # a second setup with no RAM disk: the root file system is on the virtio disk
 cp out/disk.img out/bootdisk.img && mdel -i out/bootdisk.img ::/ramdisk
-cp out/ramdisk out/rootdisk.img
 cp /usr/share/OVMF/OVMF_VARS_4M.fd out/vars.fd
 cat > out/where.py <<'PY'
 # After 45 s, ask the virtual CPU where it is and turn addresses into kernel function names.
@@ -231,7 +255,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "run /bin/threads", "run /bin/objc-test", "run /bin/foundation-test", "run /bin/hello-objc", "run /bin/cf-test", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "run /bin/files-test", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "run /bin/threads", "run /bin/objc-test", "run /bin/foundation-test", "run /bin/hello-objc", "run /bin/cf-test", "run /bin/home-test", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "run /bin/files-test", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
 seen = b""; asked = 0; end = time.time() + 360
 with open("out/serial.log", "wb") as log:
     while time.time() < end:

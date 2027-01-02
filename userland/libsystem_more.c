@@ -16,7 +16,39 @@ int *__error(void) { return &error_number; }
 static char *empty_environment[] = { 0 };
 static char **environment = empty_environment;
 char ***_NSGetEnviron(void) { return &environment; }
-char *getenv(const char *name) { (void)name; return 0; }
+extern int strncmp(const char *, const char *, size_t);
+static char *find_variable(const char *name, int *at) {
+    size_t n = strlen(name);
+    for (int i = 0; environment[i]; i++)
+        if (!strncmp(environment[i], name, n) && environment[i][n] == '=') { if (at) *at = i; return environment[i] + n + 1; }
+    return 0;
+}
+char *getenv(const char *name) { return find_variable(name, 0); }
+/* replaced entries are not freed: a program may still hold the old value */
+int setenv(const char *name, const char *value, int overwrite) {
+    int at = 0, count = 0;
+    if (!*name) return -1;
+    if (find_variable(name, &at)) { if (!overwrite) return 0; }
+    else {
+        while (environment[count]) count++;
+        char **bigger = malloc((count + 2) * sizeof *bigger);
+        if (!bigger) return -1;
+        memcpy(bigger, environment, count * sizeof *bigger);
+        bigger[count + 1] = 0, environment = bigger, at = count;
+    }
+    size_t n = strlen(name), v = strlen(value);
+    char *entry = malloc(n + v + 2);
+    if (!entry) return -1;
+    memcpy(entry, name, n), entry[n] = '=', memcpy(entry + n + 1, value, v + 1);
+    environment[at] = entry;
+    return 0;
+}
+int unsetenv(const char *name) {
+    int at;
+    while (find_variable(name, &at))
+        for (; environment[at]; at++) environment[at] = environment[at + 1];
+    return 0;
+}
 
 /* ---- strings ---- */
 size_t strlcpy(char *d, const char *s, size_t n) {
@@ -143,8 +175,9 @@ const char *dispatch_queue_get_label(void *queue) { (void)queue; return ""; }
 /* programs with cleanup code refer to this; it runs only while an exception travels up, which cannot happen yet */
 void _Unwind_Resume(void *exception) { (void)exception; printf("exceptions are not supported yet\n"); exit(134); }
 
-/* the program's name, taken from the path it was started with */
-__attribute__((constructor)) static void set_name(int argc, char **argv) {
+/* the program's name and environment, as it was started with them */
+__attribute__((constructor)) static void set_name(int argc, char **argv, char **envp) {
+    if (envp) environment = envp;
     if (argc < 1) return;
     __progname = argv[0];
     for (char *p = argv[0]; *p; p++) if (*p == '/') __progname = p + 1;

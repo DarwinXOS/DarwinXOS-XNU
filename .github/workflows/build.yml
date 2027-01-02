@@ -98,6 +98,9 @@ jobs:
       - name: Check files work
         run: |
           grep -a -q "files-test: all tests passed" out/serial.log
+      - name: Check the user's folders are found
+        run: |
+          grep -a -q "home-test: folders found" out/serial.log
       - name: Check the disk was read
         run: grep -a -q "read from the virtio disk" out/serial.log
       - name: Check the file was written to the disk

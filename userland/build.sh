@@ -41,3 +41,5 @@ $CC -fobjc-arc -fobjc-runtime=macosx-10.15 -c userland/tests/cf.m -o out/cf-test
 $LD $OLD -o out/cf-test out/cf-test.o out/Foundation out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib
 $CC -fobjc-arc -fobjc-runtime=macosx-10.15 -c userland/tests/files.m -o out/files-test.o
 $LD $OLD -o out/files-test out/files-test.o out/Foundation out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib
+$CC -fobjc-arc -fobjc-runtime=macosx-10.15 -c userland/tests/home.m -o out/home-test.o
+$LD $OLD -o out/home-test out/home-test.o out/Foundation out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib

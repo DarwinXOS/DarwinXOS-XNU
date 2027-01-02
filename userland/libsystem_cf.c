@@ -253,9 +253,53 @@ size_t strftime(char *out, size_t size, const char *format, const struct tm *t) 
     return n;
 }
 
-/* ---- the standard folders (Library, Documents...): there are none yet ---- */
-unsigned NSStartSearchPathEnumeration(unsigned folder, unsigned domains) { (void)folder, (void)domains; return 0; }
-unsigned NSGetNextSearchPathEnumeration(unsigned state, char *path) { (void)state, (void)path; return 0; }
+/* ---- the standard folders, by macOS's numbers. "~" stands for the user's home ---- */
+static const char *const folders[] = {                    /* NSSearchPathDirectory */
+    0, "Applications", 0, 0, 0, "Library", 0, "Users", 0, "Documents", 0, 0, "Desktop", "Library/Caches",
+    "Library/Application Support", "Downloads", 0, "Movies", "Music", "Pictures", 0, "Public", "Library/PreferencePanes"
+};
+/* the state holds the folder, the places still to name (user 1, this computer 2, system 8) and a mark */
+unsigned NSStartSearchPathEnumeration(unsigned folder, unsigned places) {
+    if (folder >= sizeof folders / sizeof *folders || !folders[folder]) return 0;
+    return folder << 16 | (places & 11) | 0x100;
+}
+unsigned NSGetNextSearchPathEnumeration(unsigned state, char *path) {
+    unsigned folder = state >> 16, places = state & 11;
+    if (!places) return 0;
+    unsigned place = places & -places;
+    const char *name = folders[folder], *start = place == 1 ? "~/" : place == 2 ? "/" : "/System/";
+    size_t a = strlen(start);
+    memcpy(path, start, a), memcpy(path + a, name, strlen(name) + 1);
+    return state & ~place;
+}
+
+/* ---- the one user. Programs still run as the administrator (number 0) ---- */
+struct passwd {
+    char *name, *password;
+    unsigned uid, gid;
+    long change;
+    char *kind, *full_name, *home, *shell;
+    long expire;
+};
+static struct passwd *the_user(unsigned uid, struct passwd *out) {
+    *out = (struct passwd){ "darwinx", "*", uid, 20, 0, "", "DarwinX", "/Users/darwinx", "/bin/sh", 0 };
+    return out;
+}
+static int knows(const char *name) { const char *us = "darwinx"; while (*us && *name == *us) us++, name++; return !*us && !*name; }
+struct passwd *getpwuid(unsigned uid) { static struct passwd one; return uid == 0 || uid == 501 ? the_user(uid, &one) : 0; }
+struct passwd *getpwnam(const char *name) { static struct passwd one; return knows(name) ? the_user(501, &one) : 0; }
+/* the _r forms: our strings never move, so the caller's buffer is not needed */
+int getpwuid_r(unsigned uid, struct passwd *out, char *buffer, size_t size, struct passwd **result) {
+    *result = uid == 0 || uid == 501 ? the_user(uid, out) : 0;
+    return 0;
+}
+int getpwnam_r(const char *name, struct passwd *out, char *buffer, size_t size, struct passwd **result) {
+    *result = knows(name) ? the_user(501, out) : 0;
+    return 0;
+}
 
 int flsl(long v) { return v ? 64 - __builtin_clzl(v) : 0; }
 int fls(int v) { return v ? 32 - __builtin_clz(v) : 0; }
+
+/* a thread never has an identity of its own: the answer is "no such thing", and the program's is used */
+int pthread_getugid_np(unsigned *uid, unsigned *gid) { return 3 /* ESRCH */; }
