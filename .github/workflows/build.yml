@@ -56,6 +56,7 @@ jobs:
           mkdir os && cp out/disk.img out/data.img out/bootdisk.img out/rootdisk.img os/
           cat > os/run-os.bat <<'BAT'
           @echo off
+          chcp 65001 >nul
           cd /d "%~dp0"
           set "Q=C:\Program Files\qemu"
           if not exist "%Q%\qemu-system-x86_64.exe" echo QEMU not found in %Q% & pause & exit /b 1
@@ -90,7 +91,7 @@ jobs:
         run: |
           grep -a -q "foundation: all tests passed" out/serial.log
           grep -a -q "100% café" out/serial.log   # the console keeps UTF-8
-          grep -a -q "hello-objc: Hello from Foundation" out/serial.log
+          grep -a -q "hello-objc\[.*\] Hello from Foundation" out/serial.log
       - name: Check CoreFoundation and Foundation work
         run: |
           grep -a -q "cf-test: all tests passed" out/serial.log
