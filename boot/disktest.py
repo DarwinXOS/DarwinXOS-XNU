@@ -17,13 +17,15 @@ def start(log_path):
         except OSError: time.sleep(0.2)
     serial.settimeout(1)
     commands = ["run /bin/home-test", "reboot"]
-    seen = b""; asked = 0; end = time.time() + 240
+    seen = b""; asked = 0; end = time.time() + 240; restarting = False
     while time.time() < end:
         try: chunk = serial.recv(4096)
         except socket.timeout: continue
-        if not chunk: break                      # "reboot" ends the virtual machine, after saving to disk
+        if not chunk: break
         seen += chunk
         with open(log_path, "ab") as log: log.write(chunk)
+        # "reboot" saves to disk first. This machine cannot restart itself, so stop it a little later
+        if not restarting and b"MACH Reboot" in seen: restarting = True; end = time.time() + 5
         if seen.count(b"darwinx> ") > asked and commands:
             asked += 1; time.sleep(1)
             for c in commands.pop(0) + "\n":

@@ -62,13 +62,15 @@ static long sys_fork(long *is_child) {
     *is_child = d;
     return failed ? -r : r;
 }
-/* XNU starts with a disk read-only. When the root is a real disk (not the RAM disk), switch it to writable */
+/* XNU starts with a disk read-only. When the root is the real disk (not the RAM disk), switch it to writable.
+ * The kernel calls the root's device only "root_device", so compare device numbers instead */
 static void writable_root(long con) {
-    char info[2168];                                       /* struct statfs64 */
+    int root[36], disk[36];                                /* struct stat: device at 0, a device file's number at 24 */
     volatile unsigned long args[16];
-    if (sys(345, (long)"/", (long)info, 0) < 0 || !begins(info + 1112, "/dev/disk")) return;
+    if (sys(338, (long)"/", (long)root, 0) < 0 || sys(338, (long)"/dev/disk0", (long)disk, 0) < 0) return;
+    if (root[0] != disk[6]) return;                        /* the root is something else */
     for (int i = 0; i < 16; i++) args[i] = ~0UL;           /* "keep the current setting" */
-    args[0] = (unsigned long)(info + 1112);                /* the device */
+    args[0] = (unsigned long)"/dev/disk0";
     long r = sys4(167, (long)"hfs", (long)"/", 0x10000 /* MNT_UPDATE */, (long)args);
     if (r < 0) { char e[] = "cannot make the disk writable, error 00\n"; e[37] += -r / 10 % 10; e[38] += -r % 10; say_to(con, e); }
     else say_to(con, "the startup disk is writable\n");
