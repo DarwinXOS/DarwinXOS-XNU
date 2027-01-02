@@ -188,7 +188,7 @@ PY
 bash userland/build.sh
 # make the root disk: a small HFS+ volume laid out like macOS
 sudo modprobe hfsplus 2>/dev/null || { sudo apt-get install -y "linux-modules-extra-$(uname -r)" >/dev/null && sudo modprobe hfsplus; }
-rm -f out/ramdisk; truncate -s 8M out/ramdisk
+rm -f out/ramdisk; truncate -s 15M out/ramdisk          # the loader takes up to 16M
 mkfs.hfsplus -v DarwinX out/ramdisk >/dev/null
 mkdir -p out/root && sudo mount -t hfsplus -o loop out/ramdisk out/root
 sudo mkdir -p out/root/{sbin,bin,dev,etc,tmp,usr/lib}
@@ -211,6 +211,7 @@ sudo mkdir -p $CF $FN
 sudo cp out/CoreFoundation $CF/ && sudo cp out/Foundation $FN/
 sudo cp out/foundation-test out/root/bin/
 sudo cp userland/tests/hello-objc out/root/bin/hello-objc      # built by clang on a Mac
+sudo cp out/cf-test out/root/bin/ && sudo chmod 755 out/root/bin/cf-test
 sudo chmod 755 $CF/CoreFoundation $FN/Foundation out/root/bin/foundation-test out/root/bin/hello-objc
 echo "Welcome to DarwinX OS. This file is on an HFS+ disk." | sudo tee out/root/etc/motd >/dev/null
 sudo umount out/root
@@ -229,7 +230,7 @@ for _ in range(50):
     try: ser.connect("out/ser.sock"); break
     except OSError: time.sleep(0.2)
 ser.settimeout(1)
-commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "run /bin/threads", "run /bin/objc-test", "run /bin/foundation-test", "run /bin/hello-objc", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
+commands = ["help", "ls /", "cat /etc/motd", "run /bin/hello", "run /bin/hello-dyn", "run /bin/hello-c", "run /bin/demo", "run /bin/demo-chained", "run /bin/threads", "run /bin/objc-test", "run /bin/foundation-test", "run /bin/hello-objc", "run /bin/cf-test", "cd /etc", "ls", "cd /", "mount", "cat /tmp/hello.txt", "write /tmp/note.txt saved by DarwinX", "cat /tmp/note.txt", "mkdir /tmp/dir", "write /tmp/a.txt moved", "mv /tmp/a.txt /tmp/dir/b.txt", "write /tmp/gone.txt x", "rm /tmp/gone.txt", "ls /tmp", "umount", "reboot"]
 seen = b""; asked = 0; end = time.time() + 360
 with open("out/serial.log", "wb") as log:
     while time.time() < end:

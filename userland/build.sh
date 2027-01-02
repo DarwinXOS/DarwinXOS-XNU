@@ -10,12 +10,12 @@ done
 python3 -I userland/mkmacho.py dyld out/dyld.bin out/dyld
 python3 -I userland/mkmacho.py program out/hello_dyn.bin out/hello-dyn
 # libSystem and the test programs are real Mach-O files, linked by lld
-for p in libsystem libsystem_more pthread dyld_api; do
+for p in libsystem libsystem_more libsystem_cf pthread dyld_api; do
   clang -target x86_64-apple-macos10.15 -ffreestanding -fno-stack-protector -fno-builtin -fblocks -O1 -Wall $EXTRA -c userland/$p.c -o out/$p.o
 done
 bash userland/objc/build.sh                     # Apple's Objective-C and Blocks runtimes
 lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libSystem.B.dylib \
-  -o out/libSystem.B.dylib out/libsystem.o out/libsystem_more.o out/pthread.o out/dyld_api.o out/objc/blocks/*.o
+  -o out/libSystem.B.dylib out/libsystem.o out/libsystem_more.o out/pthread.o out/dyld_api.o out/libsystem_cf.o out/objc/blocks/*.o
 lld -flavor darwin -arch x86_64 -platform_version macos 10.15 10.15 -dylib -install_name /usr/lib/libobjc.A.dylib \
   -o out/libobjc.A.dylib out/objc/obj/*.o out/libSystem.B.dylib
 
@@ -33,13 +33,9 @@ $LD $OLD -o out/threads out/threads.o out/libSystem.B.dylib
 # an Objective-C program
 $CC -Wno-objc-root-class -fobjc-arc -fblocks -fobjc-runtime=macosx-10.15 -Iout/objc/include -c userland/tests/objc.m -o out/objc-test.o
 $LD $OLD -o out/objc-test out/objc-test.o out/libobjc.A.dylib out/libSystem.B.dylib
-# CoreFoundation and Foundation: small ones of our own for now
-F=/System/Library/Frameworks
-$CC -Iout/objc/include -c userland/frameworks/CoreFoundation.c -o out/cf.o
-$CC -Iout/objc/include -c userland/frameworks/Foundation.c -o out/foundation.o
-$LD $OLD -dylib -install_name $F/CoreFoundation.framework/Versions/A/CoreFoundation -o out/CoreFoundation \
-  out/cf.o out/libobjc.A.dylib out/libSystem.B.dylib
-$LD $OLD -dylib -install_name $F/Foundation.framework/Versions/C/Foundation -o out/Foundation \
-  out/foundation.o out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib
+# CoreFoundation and Foundation, from the Darling project (downloads its sources the first time)
+python3 -I userland/darwin/build.py
 $CC -fobjc-arc -fobjc-runtime=macosx-10.15 -Iout/objc/include -c userland/tests/foundation.m -o out/foundation-test.o
 $LD $OLD -o out/foundation-test out/foundation-test.o out/Foundation out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib
+$CC -fobjc-arc -fobjc-runtime=macosx-10.15 -c userland/tests/cf.m -o out/cf-test.o
+$LD $OLD -o out/cf-test out/cf-test.o out/Foundation out/CoreFoundation out/libobjc.A.dylib out/libSystem.B.dylib

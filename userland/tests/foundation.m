@@ -1,4 +1,4 @@
-/* checks NSLog and @"..." strings against our small Foundation */
+/* checks NSLog and @"..." strings */
 #include <objc/NSObject.h>
 
 @interface NSString : NSObject
